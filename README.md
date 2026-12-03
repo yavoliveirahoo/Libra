@@ -1,0 +1,25 @@
+# Libra
+
+Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo único (`index.html`), em português, que funciona offline no navegador.
+
+## O que faz
+- **Início:** saldo de hoje, próximo passo do plano e contas dos próximos 7 dias.
+- **Calendário em cartões:** saldo dia a dia de cada banco, com os lançamentos de cada dia.
+- **Lançamentos:** despesas, receitas e transferências, que podem ser únicas, semanais, quinzenais ou mensais.
+- **Banco automático:** a despesa vai para o banco com mais folga nos próximos 35 dias.
+- **Plano de transferências:** sugestões no formato `⚠️ $X EQ ➡ RBC`, ou `🚫` quando falta receita.
+- **Importar CSV:** compara com os lançamentos existentes e mostra só o que é novo ou mudou.
+- **Edição de uma ocorrência:** dá para mudar "só este" ou "este e os próximos".
+- **Atualizar saldo de hoje:** ajusta a projeção pelo saldo real e marca o que já foi pago.
+- **Previsão:** gráfico de 30, 60 ou 90 dias, simulador "E se…" e meta de sobra.
+
+## Segurança
+- Nenhum dado sai do aparelho. Não há servidor nem chamadas de rede, a não ser a fonte do Google Fonts.
+- Com o **PIN** ativo, os dados no `localStorage` ficam criptografados com AES-GCM 256, usando uma chave PBKDF2-SHA256 de 310 mil iterações. O app também bloqueia sozinho.
+- O **backup em arquivo** é criptografado com uma senha de no mínimo 8 caracteres.
+- Todo dado restaurado ou carregado é validado antes de ser usado.
+
+> Se você esquecer o PIN, os dados do aparelho não podem ser recuperados. Mantenha um backup em arquivo.
+
+## Uso
+Abra `index.html` no navegador ou acesse pelo GitHub Pages. No celular, use **Adicionar à tela inicial**.
