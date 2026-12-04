@@ -136,6 +136,7 @@ h3{margin:22px 0 6px;font-size:20px}
 .pd2 .ds,.pd2 b{opacity:.55;text-decoration:line-through}
 .od2{background:light-dark(#fff4cc,#3a2f00)}
 .day.now .bl .vals .rv,.day.now .bl .vals .rv b{color:var(--ok)}
+.noprev .pv2,.noprev .tbal .eod{display:none!important}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -236,7 +237,7 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="sum" id="sum"></div>
   <details class="conf"><summary>Conferência do mês</summary><div class="brk" id="brk"></div></details>
   <ul class="alerts" id="alerts"></ul>
-  <div class="seg" style="margin:4px 0 10px"><label><input type="checkbox" id="showAll"> Mostrar dias sem movimento</label></div>
+  <div class="seg" style="margin:4px 0 10px"><label><input type="checkbox" id="showAll"> Mostrar dias sem movimento</label><label><input type="checkbox" id="noPrev"> Ocultar prévias</label></div>
   <p class="swhint">Dica: deslize um lançamento para a direita para marcar ✓ pago (ou desmarcar).</p>
   <div id="cal" class="cards"></div>
 </section>
@@ -352,7 +353,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v29</p>
+    <p class="note">Versão do app: v30</p>
   </div>
 </section>
 </main>
@@ -739,7 +740,10 @@ function openUpd(){
   $('upd').classList.add('on');setTimeout(()=>$('uR').focus(),50)}
 const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
-$('showAll').onchange=renderCal;$('uCancel').onclick=closeUpd;
+$('showAll').onchange=renderCal;
+try{$('noPrev').checked=localStorage.getItem('libra.noprev')==='1'}catch(e){}
+document.body.classList.toggle('noprev',$('noPrev').checked);
+$('noPrev').onchange=()=>{const on=$('noPrev').checked;document.body.classList.toggle('noprev',on);try{localStorage.setItem('libra.noprev',on?'1':'0')}catch(e){}toast(on?'Prévias ocultas':'Prévias visíveis')};$('uCancel').onclick=closeUpd;
 $('upd').onclick=e=>{if(e.target.id==='upd')closeUpd()};
 $('alerts').addEventListener('click',e=>{if(e.target.id==='odGo')openUpd()});
 $('uSave').onclick=()=>{if(!UP)return;
