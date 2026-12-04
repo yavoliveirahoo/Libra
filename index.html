@@ -161,6 +161,25 @@ h3{margin:22px 0 6px;font-size:20px}
 .dk .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
 .dk .day.now .it{background:#12232A;border-top-color:#1F4552}
 .dk .day .it.od{background:#3a2f00}
+/* v27: dia abaixo do mínimo (amarelo) e negativo (vermelho) */
+.stag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.lt .day.st-low{border-color:#F2D27A}.lt .day.st-low .dh{background:#FFF4CC;border-bottom-color:#F2D27A}
+.lt .day.st-low .dh .dn{border-color:#E5B93C;color:#8A5A00}.lt .day.st-low .dh .wd{color:#8A6A1F}.lt .day.st-low .stag{background:#FFE39A;color:#7A4E00}
+.lt .day.st-low .it{border-top-color:#FBEBB8}
+.lt .day.st-neg{border-color:#F3B0AA}.lt .day.st-neg .dh{background:#FDE3E0;border-bottom-color:#F3B0AA}
+.lt .day.st-neg .dh .dn{border-color:#E57368;color:#A3141F}.lt .day.st-neg .dh .wd{color:#9A3A33}.lt .day.st-neg .stag{background:#F9C6C0;color:#8A0F18}
+.lt .day.st-neg .it{border-top-color:#FBD3CF}
+.lt .day.now.st-low{border-color:#C98A00}.lt .day.now.st-low .dh{background:#C98A00;border-bottom-color:#C98A00}.lt .day.now.st-low .dh .dn{color:#8A5A00}.lt .day.now.st-low .dh .wd{color:#FFF1C7}.lt .day.now.st-low .it{background:#FFF9E6}
+.lt .day.now.st-neg{border-color:#C1121F}.lt .day.now.st-neg .dh{background:#C1121F;border-bottom-color:#C1121F}.lt .day.now.st-neg .dh .dn{color:#C1121F}.lt .day.now.st-neg .dh .wd{color:#FFD6D2}.lt .day.now.st-neg .it{background:#FFF1EF}
+.dk .day.st-low{border-color:#5C4A12;background:#1A170D}.dk .day.st-low .dh{background:#3A2F0A;border-bottom-color:#5C4A12}
+.dk .day.st-low .dh .dn{border-color:#E0A800;color:#FFD45C}.dk .day.st-low .dh .wd{color:#E6CF8A}.dk .day.st-low .stag{background:#5C4A12;color:#FFE08A}
+.dk .day.st-low .it{border-top-color:#3A2F0A}
+.dk .day.st-neg{border-color:#6B1E22;background:#1D1213}.dk .day.st-neg .dh{background:#3D1416;border-bottom-color:#6B1E22}
+.dk .day.st-neg .dh .dn{border-color:#FF6B6B;color:#FF9A9A}.dk .day.st-neg .dh .wd{color:#E7A9A9}.dk .day.st-neg .stag{background:#6B1E22;color:#FFC2C2}
+.dk .day.st-neg .it{border-top-color:#3D1416}
+.dk .day.now.st-low{border-color:#B98A00}.dk .day.now.st-low .dh{background:#8A6A00;border-bottom-color:#8A6A00}.dk .day.now.st-low .dh .dn{color:#8A6A00}.dk .day.now.st-low .dh .wd{color:#FFF1C7}.dk .day.now.st-low .it{background:#1A170D}
+.dk .day.now.st-neg{border-color:#C1121F}.dk .day.now.st-neg .dh{background:#A3141F;border-bottom-color:#A3141F}.dk .day.now.st-neg .dh .dn{color:#A3141F}.dk .day.now.st-neg .dh .wd{color:#FFD6D2}.dk .day.now.st-neg .it{background:#1D1213}
+.day.now.st-low .stag,.day.now.st-neg .stag{background:#ffffff33;color:#fff}
 .dk input,.dk select,.dk textarea{background:#2A3036;border-color:#3E464F;color:#f3f6f9}
 .dk input::placeholder,.dk textarea::placeholder{color:#b9c2cc}
 .dk .seg label{background:#2A3036;border-color:#3E464F}
@@ -321,7 +340,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v26</p>
+    <p class="note">Versão do app: v27</p>
   </div>
 </section>
 </main>
@@ -509,7 +528,9 @@ function renderCal(){
     if(!its.length&&!all&&!isT)continue;
     const wd=new Date(vy,vm-1,d).toLocaleDateString('pt-BR',{weekday:'long'});
     const bc=b=>{const v=x[b],mn=+S.banks[b].min||0;return `<span class="${v<0?'neg':v<mn?'low':''}"><i class="dot ${b}"></i>${money(v)}</span>`};
-    h+=`<div class="day${isT?' now':''}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje · fim do dia':''}</span><span class="bs">${bc('rbc')}${bc('eq')}</span></div>${its.map(itemRow).join('')}</div>`;
+    const neg=B.some(b=>x[b]<-0.005),low=!neg&&B.some(b=>x[b]<(+S.banks[b].min||0)-0.005),stc=neg?' st-neg':low?' st-low':'';
+    const stt=neg?'<span class="stag">negativo</span>':low?'<span class="stag">abaixo do mínimo</span>':'';
+    h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje · fim do dia':''}${stt}</span><span class="bs">${bc('rbc')}${bc('eq')}</span></div>${its.map(itemRow).join('')}</div>`;
   }
   $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
 }
