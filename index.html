@@ -119,6 +119,9 @@ h3{margin:22px 0 6px;font-size:20px}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px}
 .lk{display:grid;gap:12px;width:100%;max-width:320px;text-align:center}.lk input{text-align:center;font-size:22px;letter-spacing:.3em}
 .sec{display:grid;gap:10px;background:var(--card);border-radius:12px;padding:12px}
+.sw{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;transition:transform .18s ease,background-color .18s}
+.sw.drag{transition:none}
+.swhint{font-size:12px;color:var(--mute);margin:0 0 8px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -164,6 +167,7 @@ h3{margin:22px 0 6px;font-size:20px}
   <details class="conf"><summary>Conferência do mês</summary><div class="brk" id="brk"></div></details>
   <ul class="alerts" id="alerts"></ul>
   <div class="seg" style="margin:4px 0 10px"><label><input type="checkbox" id="showAll"> Mostrar dias sem movimento</label></div>
+  <p class="swhint">Dica: deslize um lançamento para a direita para marcar ✓ pago (ou desmarcar).</p>
   <div id="cal" class="cards"></div>
 </section>
 
@@ -272,7 +276,7 @@ h3{margin:22px 0 6px;font-size:20px}
     <details><summary class="note">Copiar e colar (alternativa, sem criptografia)</summary>
     <div class="row" style="margin-top:8px"><button class="btn" id="bCopy" type="button">Copiar backup</button><button class="btn" id="bLoad" type="button">Restaurar colado</button></div>
     <textarea id="bTxt" rows="4" placeholder="Cole aqui o backup para restaurar" style="margin-top:8px"></textarea></details>
-    <p class="note">Versão do app: v15</p>
+    <p class="note">Versão do app: v16</p>
   </div>
 </section>
 </main>
@@ -469,8 +473,8 @@ function dayItems(x){const out=[],seen={};B.forEach(b=>x.it[b].forEach(i=>{const
 function itemRow(i){
   if(i.tipo==='a')return `<div class="it ${i.val>=0?'r':'x'}"><i class="dot ${i.bk}"></i><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
   const pc=isPaid(i)?' pd':(i.orig<TODAY?' od':'');
-  if(i.tipo==='t')return `<div class="it t${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.from}"></i><span class="ds">⇄ ${nm(i.from)} ➡ ${nm(i.to)} <span class="tag">${i.st==='now'?'feita':'agendada'}</span></span><b>${money(+i.val)}</b></div>`;
-  return `<div class="it ${i.tipo==='r'?'r':'x'}${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.bk}"></i><span class="ds">${esc(i.desc)}${i.ed?' <span class="tag">editado</span>':''}${i.auto?' <span class="tag">auto</span>':''}</span><b>${i.tipo==='r'?'+':'−'}${money(+i.val).replace('−','')}</b></div>`}
+  if(i.tipo==='t')return `<div class="it t sw${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.from}"></i><span class="ds">⇄ ${nm(i.from)} ➡ ${nm(i.to)} <span class="tag">${i.st==='now'?'feita':'agendada'}</span></span><b>${money(+i.val)}</b></div>`;
+  return `<div class="it sw ${i.tipo==='r'?'r':'x'}${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.bk}"></i><span class="ds">${esc(i.desc)}${i.ed?' <span class="tag">editado</span>':''}${i.auto?' <span class="tag">auto</span>':''}</span><b>${i.tipo==='r'?'+':'−'}${money(+i.val).replace('−','')}</b></div>`}
 function renderToday(days,alerts){
   const x=days[TODAY];if(!x||TODAY<S.start){$('today').innerHTML='';return}
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
@@ -481,7 +485,7 @@ function renderToday(days,alerts){
     (nx.amt>0?`⚠️ ${dm(nx.date)}: ${money(nx.amt)} ${nm(nx.o)} ➡ ${nm(nx.b)}`:'')+(!nx.ok?`${nx.amt>0?'<br>':''}🚫 ${dm(nx.date)}: adicionar receita, faltam ${money(Math.round((nx.need-nx.amt)*100)/100)} no ${nm(nx.b)}`:'');
   $('today').innerHTML=`<div class="tbal"><div class="r"><small>${nm('rbc')} hoje</small><b>${money(x.rbc)}</b></div><div class="e"><small>${nm('eq')} hoje</small><b>${money(x.eq)}</b></div></div>
     <div class="tbox"><h4>Próximo passo</h4><div class="step">${step}</div></div>
-    <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
+    <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx sw" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     <button class="btn" id="goUpd" type="button">Atualizar saldo de hoje</button>`}
 
 
@@ -885,6 +889,24 @@ let INST=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!STANDALONE)$('instBox').hidden=false});
 window.addEventListener('appinstalled',()=>{INST=null;$('instBox').hidden=true;toast('Libra instalado na tela inicial')});
 $('instB').onclick=async()=>{if(!INST)return toast('Use o menu do navegador: Adicionar à tela inicial');INST.prompt();try{await INST.userChoice}catch(e){}INST=null;$('instBox').hidden=true};
+// ===== Deslizar para pagar
+let SW=null,NOCLICK=0;
+function togglePaid(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
+  if(i.tipo==='t'&&i.st==='now')return toast('Transferência feita já conta como paga');
+  const snap=JSON.stringify(S.items),p=i.paid||[],on=!p.includes(orig);
+  i.paid=on?p.concat(orig):p.filter(k=>k!==orig);save();all();
+  toast((on?'✓ Pago: ':'Desmarcado: ')+(i.tipo==='t'?'transferência':i.desc),()=>{S.items=JSON.parse(snap)})}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.sw[data-id]');if(!el||!el.dataset.id||e.button>0)return;
+  SW={el,x:e.clientX,y:e.clientY,dx:0,on:false,pid:e.pointerId}});
+document.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.pid)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
+  if(!SW.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){SW=null;return}if(Math.abs(dx)<10)return;SW.on=true;SW.el.classList.add('drag');try{SW.el.setPointerCapture(SW.pid)}catch(err){}}
+  SW.dx=Math.max(0,Math.min(dx,140));SW.el.style.transform=`translateX(${SW.dx}px)`;
+  const a=Math.min(1,SW.dx/80);SW.el.style.backgroundColor=`rgba(0,160,90,${0.25*a})`});
+function swEnd(){if(!SW)return;const{el,dx,on}=SW;SW=null;if(!on)return;NOCLICK=Date.now();
+  el.classList.remove('drag');el.style.transform='';el.style.backgroundColor='';
+  if(dx>=80){try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}setTimeout(()=>togglePaid(+el.dataset.id,el.dataset.o),120)}}
+document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
+document.addEventListener('click',e=>{if(Date.now()-NOCLICK<350&&e.target.closest('.sw')){e.stopPropagation();e.preventDefault()}},true);
 renderSec();
 if(LOCKED){$('lock').hidden=false;setTimeout(()=>$('lkP').focus(),50)}
 showLast();
