@@ -22,4 +22,9 @@ Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo
 > Se você esquecer o PIN, os dados do aparelho não podem ser recuperados. Mantenha um backup em arquivo.
 
 ## Uso
-Abra `index.html` no navegador ou acesse pelo GitHub Pages. No celular, use **Adicionar à tela inicial**.
+Acesse pelo GitHub Pages. No celular, use **Instalar app** (em Ajustes) ou **Adicionar à tela inicial** no menu do navegador.
+
+## App instalável (PWA)
+- `manifest.webmanifest` define nome, ícones e tela cheia.
+- `sw.js` guarda o app no aparelho para funcionar **sem internet**. A página busca a versão nova quando há conexão e cai para a cópia salva quando não há.
+- `icons/` traz o ícone normal, o adaptável (maskable) e o da Apple.

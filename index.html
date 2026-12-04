@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Libra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Libra">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -246,6 +253,7 @@ h3{margin:22px 0 6px;font-size:20px}
       <div class="row"><label>Saldo inicial<input id="aEs" type="number" step="0.01" inputmode="decimal"></label>
       <label>Saldo mínimo<input id="aEm" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
     </div>
+    <div id="instBox" class="sec" hidden><span>📲 <b>Instalar o Libra</b> na tela inicial: abre em tela cheia e funciona sem internet.</span><button class="btn pri" id="instB" type="button">Instalar app</button></div>
     <h3>Segurança</h3>
     <div class="sec" id="secBox"></div>
     <h3>Backup</h3>
@@ -264,7 +272,7 @@ h3{margin:22px 0 6px;font-size:20px}
     <details><summary class="note">Copiar e colar (alternativa, sem criptografia)</summary>
     <div class="row" style="margin-top:8px"><button class="btn" id="bCopy" type="button">Copiar backup</button><button class="btn" id="bLoad" type="button">Restaurar colado</button></div>
     <textarea id="bTxt" rows="4" placeholder="Cole aqui o backup para restaurar" style="margin-top:8px"></textarea></details>
-    <p class="note">Versão do app: v14</p>
+    <p class="note">Versão do app: v15</p>
   </div>
 </section>
 </main>
@@ -869,6 +877,14 @@ $('lockB').onclick=lockNow;
 let HID=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)HID=Date.now();else if(CK&&HID&&Date.now()-HID>120000)lockNow()});
 $('eyeB').onclick=()=>{HIDE=!HIDE;try{localStorage.setItem('libra.hide',HIDE?'1':'0')}catch(e){}$('eyeB').classList.toggle('on',HIDE);all();if($('sPrev').classList.contains('on'))renderPrev()};
 $('eyeB').classList.toggle('on',HIDE);
+// ===== PWA: offline + instalar
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude){
+  navigator.serviceWorker.register('sw.js').catch(()=>{})}
+let INST=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!STANDALONE)$('instBox').hidden=false});
+window.addEventListener('appinstalled',()=>{INST=null;$('instBox').hidden=true;toast('Libra instalado na tela inicial')});
+$('instB').onclick=async()=>{if(!INST)return toast('Use o menu do navegador: Adicionar à tela inicial');INST.prompt();try{await INST.userChoice}catch(e){}INST=null;$('instBox').hidden=true};
 renderSec();
 if(LOCKED){$('lock').hidden=false;setTimeout(()=>$('lkP').focus(),50)}
 showLast();
