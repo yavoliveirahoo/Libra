@@ -16,7 +16,7 @@ Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo
 ## Segurança
 - Nenhum dado sai do aparelho. Não há servidor nem chamadas de rede, a não ser a fonte do Google Fonts.
 - Com o **PIN** ativo, os dados no `localStorage` ficam criptografados com AES-GCM 256, usando uma chave PBKDF2-SHA256 de 310 mil iterações. O app também bloqueia sozinho.
-- O **backup em arquivo** é criptografado com uma senha de no mínimo 8 caracteres.
+- **Backup:** fica em Ajustes, com os botões *Criar backup* e *Restaurar backup*. O arquivo é sempre criptografado com uma senha de no mínimo 8 caracteres, e você escolhe onde salvá-lo: no PC aparece a janela de salvar, e no celular aparece a tela de compartilhar (Arquivos, Drive…).
 - Todo dado restaurado ou carregado é validado antes de ser usado.
 
 > Se você esquecer o PIN, os dados do aparelho não podem ser recuperados. Mantenha um backup em arquivo.

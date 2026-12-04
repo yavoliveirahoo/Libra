@@ -261,22 +261,21 @@ h3{margin:22px 0 6px;font-size:20px}
     <h3>Segurança</h3>
     <div class="sec" id="secBox"></div>
     <h3>Backup</h3>
-    <p class="note">Os dados ficam só neste aparelho. O arquivo de backup é protegido com uma senha que você escolhe.</p>
-    <p class="note" id="bLast" style="margin:0"></p>
-    <div class="row"><button class="btn pri" id="bSave" type="button">Salvar backup em arquivo</button>
-    <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Restaurar de arquivo<input type="file" id="bFile" accept=".json,application/json" hidden></label></div>
-    <div id="bPw" class="sec" hidden>
-      <b>Senha do backup</b>
-      <p class="note" style="margin:0">Mínimo de 8 caracteres. Sem ela, o arquivo não abre — nem por mim.</p>
-      <input id="bP1" type="password" maxlength="64" placeholder="Senha" autocomplete="new-password">
-      <input id="bP2" type="password" maxlength="64" placeholder="Repita a senha" autocomplete="new-password">
-      <div class="row"><button class="btn pri" id="bGo" type="button">Salvar criptografado</button><button class="btn" id="bPx" type="button">Cancelar</button></div>
+    <div class="sec">
+      <span>🔐 Cria um <b>arquivo criptografado</b> com todos os seus dados. Você escolhe onde salvar (celular, PC, Drive) e usa o mesmo arquivo para restaurar.</span>
+      <p class="note" id="bLast" style="margin:0"></p>
+      <div class="row"><button class="btn pri" id="bSave" type="button">Criar backup</button>
+      <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Restaurar backup<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+      <div id="bPw" hidden style="display:grid;gap:10px">
+        <b>Senha do backup</b>
+        <p class="note" style="margin:0">Mínimo de 8 caracteres. Anote: sem ela o arquivo não abre.</p>
+        <input id="bP1" type="password" maxlength="64" placeholder="Senha" autocomplete="new-password">
+        <input id="bP2" type="password" maxlength="64" placeholder="Repita a senha" autocomplete="new-password">
+        <div class="row"><button class="btn pri" id="bGo" type="button">Escolher onde salvar</button><button class="btn" id="bPx" type="button">Cancelar</button></div>
+      </div>
+      <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <div id="bConf" class="panel" hidden style="background:var(--card);padding:12px;border-radius:12px"></div>
-    <details><summary class="note">Copiar e colar (alternativa, sem criptografia)</summary>
-    <div class="row" style="margin-top:8px"><button class="btn" id="bCopy" type="button">Copiar backup</button><button class="btn" id="bLoad" type="button">Restaurar colado</button></div>
-    <textarea id="bTxt" rows="4" placeholder="Cole aqui o backup para restaurar" style="margin-top:8px"></textarea></details>
-    <p class="note">Versão do app: v16</p>
+    <p class="note">Versão do app: v17</p>
   </div>
 </section>
 </main>
@@ -547,8 +546,6 @@ $('list').onclick=e=>{const x=e.target.closest('[data-x]'),ed=e.target.closest('
   if($('aStart').value)S.start=$('aStart').value;
   [['R','rbc'],['E','eq']].forEach(([k,b])=>{S.banks[b].name=$('a'+k+'n').value.trim()||b.toUpperCase();S.banks[b].saldo=parseFloat($('a'+k+'s').value)||0;S.banks[b].min=parseFloat($('a'+k+'m').value)||0});
   save();all();toast('Ajustes salvos')});
-$('bCopy').onclick=async()=>{const t=JSON.stringify(S);$('bTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bTxt').select();toast('Selecionei o texto: copie manualmente')}};
-$('bLoad').onclick=()=>{try{let n=JSON.parse($('bTxt').value);if(n&&n.app==='libra'&&n.enc)return toast('Backup criptografado: use Restaurar de arquivo');if(n&&n.app==='libra'&&n.data)n=n.data;n=sanitize(n);const old=S;S=n;save();all();toast('Backup restaurado',()=>{S=old})}catch(e){toast('Backup inválido')}};
 
 function csvRows(t){const rows=[];let row=[],f='',q=false;
   for(let i=0;i<t.length;i++){const c=t[i];
@@ -800,25 +797,33 @@ $('bGo').onclick=async()=>{
   if(p1.length<8)return toast('A senha precisa ter pelo menos 8 caracteres');
   if(p1!==p2)return toast('As senhas não conferem');
   const when=new Date(),fn=`libra-backup-${TODAY}-${pad(when.getHours())}${pad(when.getMinutes())}.json`;
+  // pede o local ANTES de criptografar, enquanto o toque ainda vale para o navegador
+  let handle=null;
+  if(!window.claude&&window.showSaveFilePicker){
+    try{handle=await showSaveFilePicker({suggestedName:fn,types:[{description:'Backup do Libra',accept:{'application/json':['.json']}}]})}
+    catch(e){if(e&&e.name==='AbortError')return toast('Backup cancelado');handle=null}}
   let body;
   try{const salt=crypto.getRandomValues(new Uint8Array(16)),key=await kdf(p1,salt,ITER),box=await sealJ(S,key);
     body=JSON.stringify({app:'libra',v:2,savedAt:when.toISOString(),enc:{alg:'AES-GCM-256',kdf:'PBKDF2-SHA256',iter:ITER,salt:b64(salt)},...box})}
   catch(e){return toast('Criptografia indisponível neste navegador')}
-  const ok=()=>{$('bPw').hidden=true;$('bP1').value=$('bP2').value='';S.lastBackup=when.toISOString();save();showLast();toast('Backup criptografado salvo: '+fn)};
-  if(window.claude&&claude.use&&!DLS){try{DLS=await claude.use('downloads')}catch(e){}
-    if(!DLS)return toast('Salvar arquivo indisponível aqui')}
-  if(DLS){try{await DLS.save({filename:fn,data:body});ok()}
-    catch(e){const c=e&&e.code;
-      if(c==='declined')toast('Salvamento cancelado');
-      else if(c==='rate_limited')toast('Aguarde um instante e tente de novo');
-      else if(c==='host_unavailable')toast('Este app não salva arquivos: abra no navegador');
-      else toast('Não deu para salvar aqui')}
-    return}
-  try{const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);ok()}
+  const ok=where=>{$('bPw').hidden=true;$('bP1').value=$('bP2').value='';S.lastBackup=when.toISOString();save();showLast();toast('Backup criptografado salvo'+(where?' '+where:''))};
+  // 1) PC (Chrome/Edge): grava no local escolhido
+  if(handle){try{const w=await handle.createWritable();await w.write(body);await w.close();return ok('em '+handle.name)}catch(e){toast('Não deu para gravar nesse local');return}}
+  // 2) Dentro do app do Claude
+  if(window.claude&&claude.use){if(!DLS){try{DLS=await claude.use('downloads')}catch(e){}}
+    if(DLS){try{await DLS.save({filename:fn,data:body});return ok()}
+      catch(e){const c=e&&e.code;if(c==='declined')return toast('Backup cancelado');if(c==='rate_limited')return toast('Aguarde um instante e tente de novo');
+        if(c==='host_unavailable')return toast('Este app não salva arquivos: abra o Libra no navegador');return toast('Não deu para salvar aqui')}}}
+  // 3) Celular: abre "Compartilhar/Salvar em" (Arquivos, Drive…)
+  try{const f=new File([body],fn.replace(/\.json$/,'.txt'),{type:'text/plain'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup do Libra'});return ok()}}
+  catch(e){if(e&&e.name==='AbortError')return toast('Backup cancelado')}
+  // 4) Último recurso: download comum
+  try{const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);ok('em Downloads')}
   catch(e){toast('Não deu para salvar aqui')}};
 let PEND=null,PENC=null,PNAME='';
 function confRestore(n,at){
-  PEND=n;const nl=n.items.filter(i=>i.tipo!=='a').length;
+  if(at)n.lastBackup=at;PEND=n;const nl=n.items.filter(i=>i.tipo!=='a').length;
   $('bConf').innerHTML=`<b>Restaurar este backup?</b><span class="note" style="font-size:14px;color:var(--ink)">${esc(PNAME)}<br>${at?'Salvo em '+esc(new Date(at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+' · ':''}${nl} lançamento(s) · ${nm2(n,'rbc')} ${money(n.banks.rbc.saldo)} · ${nm2(n,'eq')} ${money(n.banks.eq.saldo)} (saldos iniciais)</span>
     <p class="note" style="margin:0">Isso substitui todos os dados atuais deste aparelho.</p>
     <div class="row"><button class="btn pri" id="bOk" type="button">Restaurar</button><button class="btn" id="bNo" type="button">Cancelar</button></div>`;
