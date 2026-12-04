@@ -6,6 +6,7 @@
 <title>Libra</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1116">
+<meta name="color-scheme" content="light dark">
 <script>try{var t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -283,7 +284,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v18</p>
+    <p class="note">Versão do app: v19</p>
   </div>
 </section>
 </main>
@@ -897,7 +898,10 @@ $('eyeB').classList.toggle('on',HIDE);
 // ===== PWA: offline + instalar
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude){
-  navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{});
+  // quando uma versão nova assume, recarrega uma vez para mostrar a versão nova
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded&&!LOCKED){reloaded=true;location.reload()}})}
 let INST=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!STANDALONE)$('instBox').hidden=false});
 window.addEventListener('appinstalled',()=>{INST=null;$('instBox').hidden=true;toast('Libra instalado na tela inicial')});
@@ -927,6 +931,7 @@ function applyTheme(){const r=document.documentElement;
   if(THEME==='auto'){if(SETBYME)r.removeAttribute('data-theme');SETBYME=false}
   else{r.setAttribute('data-theme',THEME);SETBYME=true}
   const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',THEME==='auto'?'light dark':THEME);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#ffffff');
   document.querySelectorAll('[name=th]').forEach(x=>x.checked=x.value===THEME);
   if($('sPrev').classList.contains('on'))drawChart()}
