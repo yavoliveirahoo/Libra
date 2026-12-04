@@ -340,7 +340,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v27</p>
+    <p class="note">Versão do app: v28</p>
   </div>
 </section>
 </main>
@@ -364,6 +364,7 @@ h3{margin:22px 0 6px;font-size:20px}
   <p style="margin:0">Digite seu PIN para abrir</p>
   <input id="lkP" type="password" inputmode="numeric" maxlength="32" aria-label="PIN" autocomplete="current-password">
   <button class="btn pri" type="submit" id="lkGo">Desbloquear</button>
+  <button class="btn" type="button" id="lkBio" hidden>👆 Usar digital</button>
   <p class="note" id="lkMsg" style="margin:0;min-height:1.2em"></p>
   <p class="note" style="margin:0">Esqueceu o PIN? Os dados só voltam por um backup em arquivo.</p>
   <button class="btn" type="button" id="lkReset" style="font-size:12px">Apagar dados deste aparelho e começar de novo</button>
@@ -433,15 +434,15 @@ async function sealJ(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12)
   const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(obj))));return{iv:b64(iv),ct:b64(ct)}}
 async function openJ(box,key){return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key,ub64(box.ct))))}
 // ===== Armazenamento: em claro, ou criptografado quando há PIN
-let S,RAW=null,LOCKED=false,CK=null,CSALT=null,WQ=Promise.resolve();
+let S,RAW=null,LOCKED=false,CK=null,MKR=null,WR=null,WQ=Promise.resolve();
 try{RAW=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const blank=()=>({start:TODAY,banks:{rbc:{name:'RBC',saldo:0,min:0},eq:{name:'EQ',saldo:0,min:0}},items:[],dismiss:[],goal:{meta:0,dest:'TFSA',keys:'TFSA, Invest'}});
-if(RAW&&RAW.lock===1&&RAW.salt&&RAW.ct){LOCKED=true;S=blank()}
+if(RAW&&RAW.ct&&((RAW.lock===1&&RAW.salt)||(RAW.lock===2&&RAW.wraps&&RAW.wraps.pin))){LOCKED=true;S=blank()}
 else{try{S=sanitize(RAW)}catch(e){S=sample()}}
 const save=()=>{if(LOCKED)return;
   if(!CK){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
-  const snap=JSON.parse(JSON.stringify(S)),key=CK,salt=CSALT;
-  WQ=WQ.then(async()=>{const box=await sealJ(snap,key);localStorage.setItem(KEY,JSON.stringify({lock:1,v:1,iter:ITER,salt:b64(salt),...box}))}).catch(()=>toast('Erro ao salvar'))};
+  const snap=JSON.parse(JSON.stringify(S)),key=CK,wr=JSON.parse(JSON.stringify(WR));
+  WQ=WQ.then(async()=>{const box=await sealJ(snap,key);localStorage.setItem(KEY,JSON.stringify({lock:2,v:2,wraps:wr,...box}))}).catch(()=>toast('Erro ao salvar'))};
 let [vy,vm]=parse(TODAY);
 
 const dnum=s=>{const[y,m,d]=parse(s);return Date.UTC(y,m-1,d)/864e5};
@@ -929,33 +930,72 @@ $('bConf').onclick=async e=>{
     return}
   if(e.target.id==='bOk'&&PEND){const old=S;S=PEND;PEND=null;$('bConf').hidden=true;save();all();showLast();toast('Backup restaurado',()=>{S=old})}};
 // ===== PIN e bloqueio
+// Chave-mestra aleatória cifra os dados; o PIN e a digital só "embrulham" essa chave.
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const aesRaw=u=>crypto.subtle.importKey('raw',u,{name:'AES-GCM'},false,['encrypt','decrypt']);
+async function wrapB(k,bytes){const iv=rnd(12);return{iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,bytes)))}}
+async function unwrapB(k,w){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(w.iv)},k,ub64(w.ct)))}
+async function newMaster(){MKR=rnd(32);CK=await aesRaw(MKR)}
+async function pinWrap(p){const salt=rnd(16),k=await kdf(p,salt,ITER);return{salt:b64(salt),iter:ITER,...await wrapB(k,MKR)}}
+const itOK=x=>{const n=num(x);return isNaN(n)||n<100000||n>5e6?ITER:n};
+async function openWithPin(p,raw){
+  if(raw.lock===1){const k=await kdf(p,ub64(raw.salt),itOK(raw.iter));return{d:await openJ(raw,k),mkr:null}}
+  const w=raw.wraps.pin,k=await kdf(p,ub64(w.salt),itOK(w.iter)),mkr=await unwrapB(k,w);return{d:await openJ(raw,await aesRaw(mkr)),mkr}}
+const bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+async function prfKey(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:TE.encode('libra-bio'),info:TE.encode('wrap')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function bioGet(id,salt){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults(),f=r&&r.prf&&r.prf.results&&r.prf.results.first;if(!f)throw new Error('noprf');return new Uint8Array(f)}
+async function enableBio(){const salt=rnd(32);
+  const c=await navigator.credentials.create({publicKey:{rp:{name:'Libra'},user:{id:rnd(16),name:'Libra',displayName:'Libra'},challenge:rnd(32),
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},extensions:{prf:{eval:{first:salt}}}}});
+  const r=c.getClientExtensionResults();if(!r||!r.prf||r.prf.enabled===false)throw new Error('noprf');
+  let out=r.prf.results&&r.prf.results.first;out=out?new Uint8Array(out):await bioGet(c.rawId,salt);
+  WR={...WR,bio:{id:b64(new Uint8Array(c.rawId)),salt:b64(salt),...await wrapB(await prfKey(out),MKR)}};save()}
 function renderSec(){
+  const bio=CK&&WR&&WR.bio;
   $('secBox').innerHTML=CK?`<span>🔒 <b>PIN ativo.</b> Os dados deste aparelho estão criptografados e o app bloqueia sozinho após 2 minutos fora da tela.</span>
+      ${bio?`<span>👆 <b>Digital ativa.</b> Desbloqueie com o dedo; o PIN continua valendo.</span><button class="btn" id="bOff" type="button">Desativar digital</button>`
+        :bioOK()?`<button class="btn pri" id="bOn" type="button">👆 Ativar desbloqueio por digital</button>`:''}
       <input id="sOld" type="password" inputmode="numeric" maxlength="32" placeholder="PIN atual" autocomplete="current-password">
-      <div class="row"><button class="btn" id="sRem" type="button">Remover PIN</button><button class="btn" id="sChg" type="button">Trocar PIN</button></div>`
+      <input id="sN1" type="password" inputmode="numeric" maxlength="32" placeholder="Novo PIN (só para trocar)" autocomplete="new-password">
+      <div class="row"><button class="btn" id="sChg" type="button">Trocar PIN</button><button class="btn" id="sRem" type="button">Remover PIN</button></div>`
     :`<span>🔓 <b>Sem PIN.</b> Quem abrir este navegador vê seus saldos. Crie um PIN para criptografar os dados no aparelho.</span>
-      <input id="sP1" type="password" inputmode="numeric" maxlength="32" placeholder="Novo PIN (mín. 6 dígitos)" autocomplete="new-password">
+      <input id="sP1" type="password" inputmode="numeric" maxlength="32" placeholder="Novo PIN (mín. 4 dígitos)" autocomplete="new-password">
       <input id="sP2" type="password" inputmode="numeric" maxlength="32" placeholder="Repita o PIN" autocomplete="new-password">
-      <p class="note" style="margin:0">Se esquecer o PIN, os dados só voltam por um backup em arquivo. Faça um antes.</p>
+      <p class="note" style="margin:0">PIN de 4 dígitos protege contra quem pega o celular, mas é fácil de quebrar se alguém copiar os dados do navegador; 6 ou mais é mais seguro. Se esquecer o PIN, os dados só voltam por um backup em arquivo.</p>
       <button class="btn pri" id="sSet" type="button">Ativar PIN</button>`;
   $('lockB').hidden=!CK}
-async function setPin(p){CSALT=crypto.getRandomValues(new Uint8Array(16));CK=await kdf(p,CSALT,ITER);save()}
-async function checkPin(p){try{const raw=JSON.parse(localStorage.getItem(KEY));const k=await kdf(p,ub64(raw.salt),raw.iter||ITER);await openJ(raw,k);return true}catch(e){return false}}
+async function checkPin(p){try{await openWithPin(p,JSON.parse(localStorage.getItem(KEY)));return true}catch(e){return false}}
 $('secBox').onclick=async e=>{const id=e.target.id;
   if(id==='sSet'){const p1=$('sP1').value,p2=$('sP2').value;
-    if(p1.length<6)return toast('O PIN precisa ter pelo menos 6 caracteres');if(p1!==p2)return toast('Os PINs não conferem');
-    try{await setPin(p1);await WQ;renderSec();toast('PIN ativado: dados criptografados')}catch(err){toast('Criptografia indisponível neste navegador')}}
+    if(p1.length<4)return toast('O PIN precisa ter pelo menos 4 dígitos');if(p1!==p2)return toast('Os PINs não conferem');
+    try{await newMaster();WR={pin:await pinWrap(p1)};save();await WQ;renderSec();toast('PIN ativado: dados criptografados')}catch(err){CK=MKR=WR=null;toast('Criptografia indisponível neste navegador')}}
   if(id==='sRem'||id==='sChg'){const p=$('sOld').value;if(!p)return toast('Digite o PIN atual');await WQ;
     if(!(await checkPin(p)))return toast('PIN errado');
-    CK=null;CSALT=null;save();renderSec();
-    toast(id==='sRem'?'PIN removido: dados sem criptografia':'Digite o novo PIN');if(id==='sChg')$('sP1').focus()}};
+    if(id==='sRem'){CK=MKR=WR=null;save();renderSec();return toast('PIN removido: dados sem criptografia')}
+    const n=$('sN1').value;if(n.length<4)return toast('Novo PIN: pelo menos 4 dígitos');
+    WR={...WR,pin:await pinWrap(n)};save();await WQ;renderSec();toast('PIN trocado')}
+  if(id==='bOn'){try{await enableBio();await WQ;renderSec();toast('Digital ativada')}
+    catch(err){toast(err&&err.message==='noprf'?'Este navegador não suporta digital com criptografia. Use o Chrome atualizado no app instalado.':err&&err.name==='NotAllowedError'?'Digital cancelada':'Digital indisponível aqui (use o app instalado pelo GitHub)')}}
+  if(id==='bOff'){const w={...WR};delete w.bio;WR=w;save();await WQ;renderSec();toast('Digital desativada')}};
 let FAIL=0,WAITU=0;
-function lockNow(){if(!CK)return;LOCKED=true;S=blank();CK=null;CSALT=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();setTimeout(()=>$('lkP').focus(),50)}
+function showBioBtn(){let r=null;try{r=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('lkBio').hidden=!(r&&r.lock===2&&r.wraps&&r.wraps.bio&&bioOK());return !$('lkBio').hidden}
+function unlocked(d){S=sanitize(d);LOCKED=false;FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast()}
+function lockNow(){if(!CK)return;LOCKED=true;S=blank();CK=MKR=WR=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();
+  if(showBioBtn())setTimeout(()=>bioUnlock(true),300);else setTimeout(()=>$('lkP').focus(),50)}
+async function bioUnlock(auto){try{const raw=JSON.parse(localStorage.getItem(KEY)),w=raw.wraps.bio;
+    const mkr=await unwrapB(await prfKey(await bioGet(ub64(w.id),ub64(w.salt))),w),k=await aesRaw(mkr),d=await openJ(raw,k);
+    MKR=mkr;CK=k;WR=raw.wraps;unlocked(d)}
+  catch(err){if(!auto)$('lkMsg').textContent='Digital não reconhecida. Use o PIN.'}}
+$('lkBio').onclick=()=>bioUnlock(false);
 $('lkF').onsubmit=async e=>{e.preventDefault();
   if(Date.now()<WAITU)return $('lkMsg').textContent=`Muitas tentativas. Aguarde ${Math.ceil((WAITU-Date.now())/1000)}s.`;
   const p=$('lkP').value;if(!p)return;$('lkGo').disabled=true;$('lkMsg').textContent='Verificando…';
-  try{const raw=JSON.parse(localStorage.getItem(KEY)),salt=ub64(raw.salt),it=num(raw.iter),k=await kdf(p,salt,isNaN(it)||it<100000||it>5e6?ITER:it),d=await openJ(raw,k);
-    S=sanitize(d);CK=k;CSALT=salt;LOCKED=false;FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast()}
+  try{const raw=JSON.parse(localStorage.getItem(KEY)),{d,mkr}=await openWithPin(p,raw);
+    if(mkr){MKR=mkr;CK=await aesRaw(mkr);WR=raw.wraps}else{await newMaster();WR={pin:await pinWrap(p)}}
+    unlocked(d);if(!mkr)save()}
   catch(err){FAIL++;$('lkP').value='';if(FAIL>=5){WAITU=Date.now()+30000*Math.pow(2,FAIL-5);$('lkMsg').textContent='PIN errado. Aguarde '+Math.round((WAITU-Date.now())/1000)+'s.'}else $('lkMsg').textContent='PIN errado ('+FAIL+' de 5)'}
   $('lkGo').disabled=false};
 $('lkReset').onclick=()=>{if($('lkReset').dataset.c!=='1'){$('lkReset').dataset.c='1';$('lkReset').textContent='Toque de novo para APAGAR tudo deste aparelho';return}
@@ -1009,7 +1049,7 @@ document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(THEME==='auto')applyTheme()});
 applyTheme();
 renderSec();
-if(LOCKED){$('lock').hidden=false;setTimeout(()=>$('lkP').focus(),50)}
+if(LOCKED){$('lock').hidden=false;if(showBioBtn())setTimeout(()=>bioUnlock(true),400);else setTimeout(()=>$('lkP').focus(),50)}
 showLast();
 resetForm();all();
 }
