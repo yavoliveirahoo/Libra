@@ -6,6 +6,7 @@
 <title>Libra</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1116">
+<script>try{var t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Libra">
@@ -258,6 +259,13 @@ h3{margin:22px 0 6px;font-size:20px}
       <label>Saldo mínimo<input id="aEm" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
     </div>
     <div id="instBox" class="sec" hidden><span>📲 <b>Instalar o Libra</b> na tela inicial: abre em tela cheia e funciona sem internet.</span><button class="btn pri" id="instB" type="button">Instalar app</button></div>
+    <h3>Aparência</h3>
+    <div class="seg" id="thSeg" role="radiogroup" aria-label="Tema">
+      <label><input type="radio" name="th" value="auto"> Automático</label>
+      <label><input type="radio" name="th" value="light"> ☀️ Claro</label>
+      <label><input type="radio" name="th" value="dark"> 🌙 Escuro</label>
+    </div>
+    <p class="note" style="margin:0">Automático segue o modo claro/escuro do celular ou PC.</p>
     <h3>Segurança</h3>
     <div class="sec" id="secBox"></div>
     <h3>Backup</h3>
@@ -275,7 +283,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v17</p>
+    <p class="note">Versão do app: v18</p>
   </div>
 </section>
 </main>
@@ -912,6 +920,19 @@ function swEnd(){if(!SW)return;const{el,dx,on}=SW;SW=null;if(!on)return;NOCLICK=
   if(dx>=80){try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}setTimeout(()=>togglePaid(+el.dataset.id,el.dataset.o),120)}}
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 document.addEventListener('click',e=>{if(Date.now()-NOCLICK<350&&e.target.closest('.sw')){e.stopPropagation();e.preventDefault()}},true);
+// ===== Tema
+let SETBYME=false;
+let THEME='auto';try{const t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark')THEME=t}catch(e){}
+function applyTheme(){const r=document.documentElement;
+  if(THEME==='auto'){if(SETBYME)r.removeAttribute('data-theme');SETBYME=false}
+  else{r.setAttribute('data-theme',THEME);SETBYME=true}
+  const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#ffffff');
+  document.querySelectorAll('[name=th]').forEach(x=>x.checked=x.value===THEME);
+  if($('sPrev').classList.contains('on'))drawChart()}
+document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':'Tema claro')});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(THEME==='auto')applyTheme()});
+applyTheme();
 renderSec();
 if(LOCKED){$('lock').hidden=false;setTimeout(()=>$('lkP').focus(),50)}
 showLast();
