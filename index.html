@@ -21,7 +21,7 @@
    PICTURE: a própria tabela Dia | RBC | EQ, com saldo grande e despesas embaixo
    COLOUR/TYPE: branco, azul RBC #0a5cff, âmbar EQ #ffb400, vermelho #e6261f p/ alerta; Figtree
    LAYOUT: barra de abas no topo, resumo do mês, tabela do mês; formulário em coluna única */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eef1f5);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e4e7ec,#232a35);--card:light-dark(#f6f7f9,#161b23);--rbc:#0a5cff;--eq:#ffb400;--bad:#e6261f;--ok:#00a05a}
+:root{color-scheme:light dark;--bg:light-dark(#FBF5E1,#0e1116);--ink:light-dark(#111,#eef1f5);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#E6DAB4,#232a35);--card:light-dark(#E3F4E6,#161b23);--rbc:#0a5cff;--eq:#ffb400;--bad:#e6261f;--ok:#00a05a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -127,6 +127,23 @@ h3{margin:22px 0 6px;font-size:20px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
+/* Tema claro v19: fundo palha, paineis verdes, dia de hoje em destaque */
+.lt input,.lt select,.lt textarea{background:#fff;border-color:#D9CFA6}
+.lt .btn{border-color:#B9E0C1}.lt .btn.pri{border-color:var(--ink)}
+.lt .tbox,.lt .sum div{border:1px solid #B9E0C1}.lt .tbox h4{color:#1E5631}
+.lt .day{background:#fff;border-color:#B9E0C1;padding:0 0 4px;overflow:hidden}
+.lt .dh{background:#E3F4E6;border-bottom:1px solid #B9E0C1;padding:8px 12px;align-items:center}
+.lt .dh .dn{background:#fff;border:1px solid #8FCB9B;border-radius:8px;padding:0 8px;color:#1E5631}
+.lt .dh .wd{color:#4E6B55;font-weight:600}
+.lt .day .it{padding:7px 12px;border-top-color:#E3F4E6}
+.lt .day.now{border:2px solid #1E7A3C;box-shadow:none}
+.lt .day.now .dh{background:#1E7A3C;border-bottom-color:#1E7A3C;color:#fff;padding:10px 12px}
+.lt .day.now .dh .dn{background:#fff;border-color:#fff;color:#1E7A3C;font-size:22px;padding:0 9px}
+.lt .day.now .dh .wd{color:#C8EBD0;font-size:14px}
+.lt .day.now .dh .bs span{color:#fff}.lt .day.now .dh .bs .neg{color:#FFC9C4}.lt .day.now .dh .bs .low{color:#FFE0A3}
+.lt .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
+.lt .day.now .it{background:#F3FBF5;border-top-color:#D9EEDD}
+.lt .day .it.od{background:#fff4cc}
 @media(max-width:600px){
  body{font-size:14px}
  header{padding-top:8px;padding-bottom:8px}.brand{font-size:17px}.brand i{width:16px;height:16px}
@@ -284,7 +301,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v19</p>
+    <p class="note">Versão do app: v20</p>
   </div>
 </section>
 </main>
@@ -932,7 +949,8 @@ function applyTheme(){const r=document.documentElement;
   else{r.setAttribute('data-theme',THEME);SETBYME=true}
   const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',THEME==='auto'?'light dark':THEME);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#ffffff');
+  r.classList.toggle('lt',!dark);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#FBF5E1');
   document.querySelectorAll('[name=th]').forEach(x=>x.checked=x.value===THEME);
   if($('sPrev').classList.contains('on'))drawChart()}
 document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':'Tema claro')});
