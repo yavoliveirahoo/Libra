@@ -124,6 +124,18 @@ h3{margin:22px 0 6px;font-size:20px}
 .sw{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;transition:transform .18s ease,background-color .18s}
 .sw.drag{transition:none}
 .swhint{font-size:12px;color:var(--mute);margin:0 0 8px}
+.bk{padding:4px 12px 2px;border-top:1px solid var(--line)}.bk:first-of-type{border-top:0}
+.bl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 0}
+.bl .vals{margin-left:auto;display:flex;gap:10px;font-size:12px;font-weight:400;white-space:nowrap;color:var(--mute)}
+.bl .vals b{color:var(--ink);font-weight:700}.bl .vals b.neg{color:var(--bad)}.bl .vals b.low{color:#d96c00}.bl .rv{color:var(--ok)}
+.it2{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0 3px 4px;border-radius:8px}
+.it2 .ds{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it2 b{white-space:nowrap;font-weight:600}
+.it2 b.pos{color:var(--ok)}.it2 b.neg2{color:var(--bad)}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);background:none;flex:none;display:grid;place-items:center;color:#fff;font:700 13px Figtree,sans-serif;cursor:pointer;padding:0}
+.ck.ok{background:var(--ok);border-color:var(--ok)}.ck.fut{border-style:dashed;opacity:.55}
+.pd2 .ds,.pd2 b{opacity:.55;text-decoration:line-through}
+.od2{background:light-dark(#fff4cc,#3a2f00)}
+.day.now .bl .vals .rv,.day.now .bl .vals .rv b{color:var(--ok)}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -340,7 +352,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v28</p>
+    <p class="note">Versão do app: v29</p>
   </div>
 </section>
 </main>
@@ -505,6 +517,7 @@ function renderCal(){
   const end=ymd(vy,vm,dim(vy,vm)),start=ymd(vy,vm,1);
   $('mTitle').textContent=new Date(vy,vm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
   const t40=addDays(TODAY,40),{days,alerts}=simulate(end>t40?end:t40),last=days[end];
+  REALNOW=TODAY<S.start?{rbc:+S.banks.rbc.saldo||0,eq:+S.banks.eq.saldo||0}:realNow(days);
   renderToday(days,alerts);
   const prevKey=addDays(start,-1),open=b=>days[prevKey]?days[prevKey][b]:(start<=S.start?+S.banks[b].saldo||0:null);
   const br=b=>{let e=0,o=0,tr=0,aj=0;Object.keys(days).forEach(k=>{if(k<start||k>end)return;days[k].it[b].forEach(i=>{const v=+i.val;if(i.tipo==='a')aj+=v;else if(i.tipo==='t')tr+=i.inn?v:-v;else if(i.tipo==='r')e+=v;else o+=v})});return{e,o,tr,aj}};
@@ -531,12 +544,25 @@ function renderCal(){
     const bc=b=>{const v=x[b],mn=+S.banks[b].min||0;return `<span class="${v<0?'neg':v<mn?'low':''}"><i class="dot ${b}"></i>${money(v)}</span>`};
     const neg=B.some(b=>x[b]<-0.005),low=!neg&&B.some(b=>x[b]<(+S.banks[b].min||0)-0.005),stc=neg?' st-neg':low?' st-low':'';
     const stt=neg?'<span class="stag">negativo</span>':low?'<span class="stag">abaixo do mínimo</span>':'';
-    h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje · fim do dia':''}${stt}</span><span class="bs">${bc('rbc')}${bc('eq')}</span></div>${its.map(itemRow).join('')}</div>`;
+    const blk=b=>{const v=x[b],mn=+S.banks[b].min||0,c=v<0?'neg':v<mn?'low':'';
+      return `<div class="bk"><div class="bl"><i class="dot ${b}"></i>${nm(b)}<span class="vals">${isT?`<span class="rv">real <b>${money(REALNOW[b])}</b></span>`:''}<span class="pv2">prévia <b class="${c}">${money(v)}</b></span></span></div>${x.it[b].map(i=>itemRow2(i,b)).join('')}</div>`};
+    h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje':''}${stt}</span></div>${B.map(blk).join('')}</div>`;
   }
   $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
 }
 // lançamentos do dia, sem repetir a transferência nas duas contas
 function dayItems(x){const out=[],seen={};B.forEach(b=>x.it[b].forEach(i=>{const key=i.tipo==='t'?'t'+i.id+i.orig:b+i.id+i.orig+out.length;if(seen[key])return;seen[key]=1;out.push({...i,bk:b})}));return out}
+const effOf=i=>{const v=+i.val;return i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v)};
+// saldo real = saldo inicial + só o que foi marcado como pago (até hoje)
+let REALNOW={rbc:0,eq:0};
+function realNow(days){const r={rbc:+S.banks.rbc.saldo||0,eq:+S.banks.eq.saldo||0};
+  for(let k=S.start;k<=TODAY;k=addDays(k,1)){const x=days[k];if(!x)break;B.forEach(b=>x.it[b].forEach(i=>{if(isPaid(i))r[b]+=effOf(i)}))}return r}
+function itemRow2(i,b){
+  if(i.tipo==='a')return `<div class="it2"><span class="ck ok">✓</span><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
+  const paid=isPaid(i),fut=i.date>TODAY,od=!paid&&i.date<TODAY;
+  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.auto?' <span class="tag">auto</span>':'');
+  const sg=i.tipo==='r'||(i.tipo==='t'&&i.inn)?'+':'−';
+  return `<div class="it2 sw${paid?' pd2':''}${od?' od2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><span class="ds">${lab}</span><b class="${sg==='+'?'pos':'neg2'}">${sg}${money(+i.val).replace('−','')}</b></div>`}
 function itemRow(i){
   if(i.tipo==='a')return `<div class="it ${i.val>=0?'r':'x'}"><i class="dot ${i.bk}"></i><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
   const pc=isPaid(i)?' pd':(i.orig<TODAY?' od':'');
@@ -545,14 +571,14 @@ function itemRow(i){
 function renderToday(days,alerts){
   const x=days[TODAY];if(!x||TODAY<S.start){$('today').innerHTML='';return}
   // saldo agora = início do dia + só o que já caiu hoje; o resto ainda vai cair
-  const now={};B.forEach(b=>{let all=0,paid=0;x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);all+=e;if(isPaid(i))paid+=e});now[b]=x[b]-all+paid});
+  const now=REALNOW,me=TODAY.slice(0,8)+pad(dim(...parse(TODAY).slice(0,2))),eom=days[me]||x;
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   let up=[];for(let n=0;n<=7;n++){const k=addDays(TODAY,n),y=days[k];if(!y)continue;dayItems(y).forEach(i=>{if(i.tipo!=='a'&&!isPaid(i))up.push({...i,k})})}
   const more=up.length>6?up.length-6:0;up=up.slice(0,6);
   const dis=S.dismiss||[],nx=alerts.find(a=>a.date>=TODAY&&!dis.includes(a.k));
   const step=!nx?`✅ Tudo acima do mínimo nos próximos ${W} dias`:
     (nx.amt>0?`⚠️ ${dm(nx.date)}: ${money(nx.amt)} ${nm(nx.o)} ➡ ${nm(nx.b)}`:'')+(!nx.ok?`${nx.amt>0?'<br>':''}🚫 ${dm(nx.date)}: adicionar receita, faltam ${money(Math.round((nx.need-nx.amt)*100)/100)} no ${nm(nx.b)}`:'');
-  $('today').innerHTML=`<div class="tbal">${B.map(b=>`<div class="${b==='rbc'?'r':'e'}"><small>${nm(b)} agora</small><b>${money(now[b])}</b>${Math.abs(x[b]-now[b])>0.005?`<small class="eod">Fim do dia: ${money(x[b])}</small>`:''}</div>`).join('')}</div>
+  $('today').innerHTML=`<div class="tbal">${B.map(b=>`<div class="${b==='rbc'?'r':'e'}"><small>${nm(b)} · real agora</small><b>${money(now[b])}</b><small class="eod">Prévia fim do mês: ${money(eom[b])}</small></div>`).join('')}</div>
     <div class="tbox"><h4>Próximo passo</h4><div class="step">${step}</div></div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx sw" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     <button class="btn" id="goUpd" type="button">Atualizar saldo de hoje</button>`}
@@ -703,7 +729,7 @@ function openUpd(){
   B.forEach(b=>x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);effAll[b]+=e;
     if(i.tipo!=='a'){const k=i.id+'|'+i.orig;ef[k]=ef[k]||{rbc:0,eq:0};ef[k][b]+=e}}));
   UP={its,ef,sod:{rbc:x.rbc-effAll.rbc,eq:x.eq-effAll.eq}};
-  [['R','rbc'],['E','eq']].forEach(([k,b])=>{$('u'+k+'l').textContent=S.banks[b].name+' (saldo real)';$('u'+k).value='';$('u'+k+'p').textContent='No Libra hoje: '+money(x[b])});
+  [['R','rbc'],['E','eq']].forEach(([k,b])=>{$('u'+k+'l').textContent=S.banks[b].name+' (saldo real)';$('u'+k).value='';$('u'+k+'p').textContent='Real no Libra: '+money(REALNOW[b])});
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   $('uList').innerHTML=its.length?`<p style="margin:6px 0 4px;font-weight:600">Marque o que de hoje (${dm(TODAY)}) <u>já caiu</u> no banco:</p>`+
     its.map((i,ix)=>{const bk=i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):nm(i.bk);
@@ -753,7 +779,7 @@ function openDlg(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
   $('dActs').innerHTML=(rec?`<button class="btn pri" data-d="one">Só este</button><button class="btn" data-d="fwd">Este e os próximos</button>`+
       (i.ov&&i.ov[orig]?`<button class="btn" data-d="reset">Voltar ao padrão</button>`:'')+`<button class="btn" data-d="skip">Remover só este</button>`
     :`<button class="btn pri" data-d="save">Salvar</button><button class="btn" data-d="del">Apagar</button>`)+
-    (isT&&i.st==='now'?'':`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;
+    (isT&&i.st==='now'?'':(ov.date||orig)>TODAY?`<button class="btn" data-d="today">📅 Trazer para hoje</button>`:`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;
   $('dlg').classList.add('on');$('dVal').focus()}
 const closeDlg=()=>{$('dlg').classList.remove('on');DL=null};
 $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.closest('[data-d]');if(!b||!DL)return;
@@ -763,13 +789,14 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   const snap=JSON.stringify(S.items),undoFn=()=>{S.items=JSON.parse(snap)};let msg='';
   if(act==='save'){Object.assign(i,{val,date},bank?{bank}:{});msg='Lançamento atualizado'}
   else if(act==='del'){S.items=S.items.filter(x=>x!==i);msg='Lançamento apagado'}
-  else if(act==='paid'){const p=i.paid||[];i.paid=p.includes(orig)?p.filter(k=>k!==orig):p.concat(orig);msg=i.paid.includes(orig)?'Marcado como pago':'Desmarcado'}
+  else if(act==='today'){const ov=(i.ov||{})[orig]||{};if(DL.rec)editOne(i,orig,+(ov.val??i.val),TODAY,ov.bank);else i.date=TODAY;msg='Trazido para hoje: toque no ○ para pagar'}
+  else if(act==='paid'){if((((i.ov||{})[orig]||{}).date||orig)>TODAY){closeDlg();return toast('Lançamento futuro: traga para hoje para pagar')}const p=i.paid||[];i.paid=p.includes(orig)?p.filter(k=>k!==orig):p.concat(orig);msg=i.paid.includes(orig)?'Marcado como pago':'Desmarcado'}
   else if(act==='skip'){i.skip=(i.skip||[]).concat(orig);if(i.ov)delete i.ov[orig];msg='Removido só nesta data'}
   else if(act==='reset'){delete i.ov[orig];msg='Voltou ao valor padrão'}
   else if(act==='one'){editOne(i,orig,val,date,bank);msg='Alterado só nesta data'}
   else if(act==='fwd'){editFwd(i,orig,val,date,bank);msg='Alterado daqui em diante'}
   save();closeDlg();all();toast(msg,undoFn)};
-$('cal').onclick=e=>{const x=e.target.closest('[data-id]');if(x)openDlg(+x.dataset.id,x.dataset.o)};
+$('cal').onclick=e=>{const x=e.target.closest('[data-id]');if(!x)return;if(e.target.closest('[data-pay]'))return togglePaid(+x.dataset.id,x.dataset.o,x.dataset.dt);openDlg(+x.dataset.id,x.dataset.o)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DL)closeDlg()});
 // ===== Previsão: gráfico (7), E se (8), Meta (9)
 let PR=60,SIM=[],PTS=null,PLAN=[];
@@ -1017,7 +1044,9 @@ window.addEventListener('appinstalled',()=>{INST=null;$('instBox').hidden=true;t
 $('instB').onclick=async()=>{if(!INST)return toast('Use o menu do navegador: Adicionar à tela inicial');INST.prompt();try{await INST.userChoice}catch(e){}INST=null;$('instBox').hidden=true};
 // ===== Deslizar para pagar
 let SW=null,NOCLICK=0;
-function togglePaid(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
+function togglePaid(id,orig,dt){const i=S.items.find(x=>x.id===id);if(!i)return;
+  const ed=dt||((i.ov||{})[orig]||{}).date||orig;
+  if(ed>TODAY)return toast('Lançamento futuro: traga para hoje para pagar');
   if(i.tipo==='t'&&i.st==='now')return toast('Transferência feita já conta como paga');
   const snap=JSON.stringify(S.items),p=i.paid||[],on=!p.includes(orig);
   i.paid=on?p.concat(orig):p.filter(k=>k!==orig);save();all();
@@ -1030,7 +1059,7 @@ document.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.pid)return;
   const a=Math.min(1,SW.dx/80);SW.el.style.backgroundColor=`rgba(0,160,90,${0.25*a})`});
 function swEnd(){if(!SW)return;const{el,dx,on}=SW;SW=null;if(!on)return;NOCLICK=Date.now();
   el.classList.remove('drag');el.style.transform='';el.style.backgroundColor='';
-  if(dx>=80){try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}setTimeout(()=>togglePaid(+el.dataset.id,el.dataset.o),120)}}
+  if(dx>=80){try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}setTimeout(()=>togglePaid(+el.dataset.id,el.dataset.o,el.dataset.dt),120)}}
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 document.addEventListener('click',e=>{if(Date.now()-NOCLICK<350&&e.target.closest('.sw')){e.stopPropagation();e.preventDefault()}},true);
 // ===== Tema
