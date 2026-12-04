@@ -99,7 +99,7 @@ h3{margin:22px 0 6px;font-size:20px}
 .today{display:grid;gap:10px;margin-bottom:18px}
 .tbal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tbal div{border-radius:16px;padding:12px 14px;color:#fff}.tbal .r{background:var(--rbc)}.tbal .e{background:light-dark(#e0a000,#b98400)}
-.tbal small{display:block;font-size:12px;opacity:.9}.tbal b{font-size:clamp(20px,6vw,28px);white-space:nowrap}
+.tbal small{display:block;font-size:12px;opacity:.9}.tbal .eod{margin-top:2px;font-size:12px;opacity:.95}.tbal b{font-size:clamp(20px,6vw,28px);white-space:nowrap}
 .tbox{background:var(--card);border-radius:14px;padding:10px 12px}.tbox h4{margin:0 0 6px;font-size:14px}
 .nx{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}.nx:first-of-type{border-top:0}
 .nx .dt{color:var(--mute);font-size:12px;min-width:36px;font-weight:700}.nx .ds{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx b{white-space:nowrap}
@@ -321,7 +321,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v25</p>
+    <p class="note">Versão do app: v26</p>
   </div>
 </section>
 </main>
@@ -509,7 +509,7 @@ function renderCal(){
     if(!its.length&&!all&&!isT)continue;
     const wd=new Date(vy,vm-1,d).toLocaleDateString('pt-BR',{weekday:'long'});
     const bc=b=>{const v=x[b],mn=+S.banks[b].min||0;return `<span class="${v<0?'neg':v<mn?'low':''}"><i class="dot ${b}"></i>${money(v)}</span>`};
-    h+=`<div class="day${isT?' now':''}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje':''}</span><span class="bs">${bc('rbc')}${bc('eq')}</span></div>${its.map(itemRow).join('')}</div>`;
+    h+=`<div class="day${isT?' now':''}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje · fim do dia':''}</span><span class="bs">${bc('rbc')}${bc('eq')}</span></div>${its.map(itemRow).join('')}</div>`;
   }
   $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
 }
@@ -522,13 +522,15 @@ function itemRow(i){
   return `<div class="it sw ${i.tipo==='r'?'r':'x'}${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.bk}"></i><span class="ds">${esc(i.desc)}${i.ed?' <span class="tag">editado</span>':''}${i.auto?' <span class="tag">auto</span>':''}</span><b>${i.tipo==='r'?'+':'−'}${money(+i.val).replace('−','')}</b></div>`}
 function renderToday(days,alerts){
   const x=days[TODAY];if(!x||TODAY<S.start){$('today').innerHTML='';return}
+  // saldo agora = início do dia + só o que já caiu hoje; o resto ainda vai cair
+  const now={};B.forEach(b=>{let all=0,paid=0;x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);all+=e;if(isPaid(i))paid+=e});now[b]=x[b]-all+paid});
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   let up=[];for(let n=0;n<=7;n++){const k=addDays(TODAY,n),y=days[k];if(!y)continue;dayItems(y).forEach(i=>{if(i.tipo!=='a'&&!isPaid(i))up.push({...i,k})})}
   const more=up.length>6?up.length-6:0;up=up.slice(0,6);
   const dis=S.dismiss||[],nx=alerts.find(a=>a.date>=TODAY&&!dis.includes(a.k));
   const step=!nx?`✅ Tudo acima do mínimo nos próximos ${W} dias`:
     (nx.amt>0?`⚠️ ${dm(nx.date)}: ${money(nx.amt)} ${nm(nx.o)} ➡ ${nm(nx.b)}`:'')+(!nx.ok?`${nx.amt>0?'<br>':''}🚫 ${dm(nx.date)}: adicionar receita, faltam ${money(Math.round((nx.need-nx.amt)*100)/100)} no ${nm(nx.b)}`:'');
-  $('today').innerHTML=`<div class="tbal"><div class="r"><small>${nm('rbc')} hoje</small><b>${money(x.rbc)}</b></div><div class="e"><small>${nm('eq')} hoje</small><b>${money(x.eq)}</b></div></div>
+  $('today').innerHTML=`<div class="tbal">${B.map(b=>`<div class="${b==='rbc'?'r':'e'}"><small>${nm(b)} agora</small><b>${money(now[b])}</b>${Math.abs(x[b]-now[b])>0.005?`<small class="eod">Fim do dia: ${money(x[b])}</small>`:''}</div>`).join('')}</div>
     <div class="tbox"><h4>Próximo passo</h4><div class="step">${step}</div></div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx sw" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     <button class="btn" id="goUpd" type="button">Atualizar saldo de hoje</button>`}
