@@ -321,7 +321,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v24</p>
+    <p class="note">Versão do app: v25</p>
   </div>
 </section>
 </main>
@@ -675,14 +675,16 @@ let UP=null;
 function openUpd(){
   if(TODAY<S.start)return toast('A data dos saldos iniciais é depois de hoje');
   const{days}=simulate(addDays(TODAY,1)),x=days[TODAY],its=dayItems(x).filter(i=>i.tipo!=='a');
-  const eff={rbc:0,eq:0},effAll={rbc:0,eq:0};
-  B.forEach(b=>x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);effAll[b]+=e;if(i.tipo!=='a')eff[b]+=e}));
-  UP={its,eff,sod:{rbc:x.rbc-effAll.rbc,eq:x.eq-effAll.eq}};
+  const effAll={rbc:0,eq:0},ef={};
+  B.forEach(b=>x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);effAll[b]+=e;
+    if(i.tipo!=='a'){const k=i.id+'|'+i.orig;ef[k]=ef[k]||{rbc:0,eq:0};ef[k][b]+=e}}));
+  UP={its,ef,sod:{rbc:x.rbc-effAll.rbc,eq:x.eq-effAll.eq}};
   [['R','rbc'],['E','eq']].forEach(([k,b])=>{$('u'+k+'l').textContent=S.banks[b].name+' (saldo real)';$('u'+k).value='';$('u'+k+'p').textContent='No Libra hoje: '+money(x[b])});
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
-  $('uList').innerHTML=its.length?`<p style="margin:6px 0 4px;font-weight:600">Os lançamentos de hoje (${dm(TODAY)}) já saíram ou entraram no banco?</p>
-    <ul class="note" style="margin:0 0 6px;padding-left:18px">${its.map(i=>`<li>${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)} · ${money(+i.val)}</li>`).join('')}</ul>
-    <div class="seg"><label><input type="radio" name="uq" value="y"> Sim, já caíram</label><label><input type="radio" name="uq" value="n" checked> Ainda não</label></div>`
+  $('uList').innerHTML=its.length?`<p style="margin:6px 0 4px;font-weight:600">Marque o que de hoje (${dm(TODAY)}) <u>já caiu</u> no banco:</p>`+
+    its.map((i,ix)=>{const bk=i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):nm(i.bk);
+      return `<label class="chk"><input type="checkbox" data-u="${ix}" ${isPaid(i)?'checked':''}><span>${i.tipo==='t'?'⇄ Transferência':esc(i.desc)}<br><small class="note"><i class="dot ${i.tipo==='t'?i.from:i.bk}" style="display:inline-block;margin-right:4px"></i>${bk}</small></span><b>${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></label>`}).join('')+
+    `<p class="note" style="margin:4px 0 0">O que ficar desmarcado ainda vai descontar (ou entrar) depois do saldo digitado.</p>`
     :`<p class="note" style="margin:6px 0">Nada vence hoje.</p>`;
   $('upd').classList.add('on');setTimeout(()=>$('uR').focus(),50)}
 const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
@@ -693,16 +695,18 @@ $('alerts').addEventListener('click',e=>{if(e.target.id==='odGo')openUpd()});
 $('uSave').onclick=()=>{if(!UP)return;
   const real={rbc:$('uR').value.trim(),eq:$('uE').value.trim()};
   if(real.rbc===''&&real.eq==='')return toast('Digite o saldo de pelo menos um banco');
-  const yes=!!document.querySelector('[name=uq][value=y]:checked'),snap=JSON.stringify(S),base={};
+  const snap=JSON.stringify(S),base={},done=UP.its.filter((i,ix)=>{const c=document.querySelector(`[data-u="${ix}"]`);return c&&c.checked});
+  const fell={rbc:0,eq:0};done.forEach(i=>{const e=UP.ef[i.id+'|'+i.orig]||{rbc:0,eq:0};fell.rbc+=e.rbc;fell.eq+=e.eq});
   for(const b of B){if(real[b]===''){base[b]=UP.sod[b];continue}
     const R=parseFloat(real[b].replace(',','.'));if(isNaN(R))return toast('Valor inválido no '+S.banks[b].name);
-    base[b]=yes?R-UP.eff[b]:R}
+    base[b]=R-fell[b]}
   // recomeça a partir de hoje: o saldo real vira o saldo inicial
   S.start=TODAY;B.forEach(b=>{S.banks[b].saldo=Math.round(base[b]*100)/100});
   S.items=S.items.filter(z=>!(z.tipo==='a'&&z.date===TODAY));
   // trava no banco atual as despesas automáticas de hoje, para a conta bater com o saldo digitado
   UP.its.forEach(i=>{if(!i.auto)return;const it=S.items.find(z=>z.id===i.id);if(!it)return;it.ov=it.ov||{};it.ov[i.orig]={...(it.ov[i.orig]||{}),bank:i.bk}});
-  if(yes)UP.its.forEach(i=>{const it=S.items.find(z=>z.id===i.id);if(it&&!(it.tipo==='t'&&it.st==='now')&&!(it.paid||[]).includes(i.orig))it.paid=(it.paid||[]).concat(i.orig)});
+  UP.its.forEach(i=>{const it=S.items.find(z=>z.id===i.id);if(!it||(it.tipo==='t'&&it.st==='now'))return;const p=it.paid||[],on=done.includes(i);
+    it.paid=on?(p.includes(i.orig)?p:p.concat(i.orig)):p.filter(k=>k!==i.orig)});
   save();closeUpd();all();renderAju();toast('Saldo atualizado: projeção recomeça hoje',()=>{S=JSON.parse(snap)})};
 const newId=()=>{let t=Date.now()*10;S.items.forEach(x=>{if(x.id>=t)t=x.id+1});if(t<=LASTID)t=LASTID+1;LASTID=t;return t};
 function editOne(i,orig,val,date,bank){i.ov=i.ov||{};const o={};if(val!==+i.val)o.val=val;if(date!==orig)o.date=date;if(bank&&bank!==i.bank)o.bank=bank;
