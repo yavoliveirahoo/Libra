@@ -321,7 +321,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v23</p>
+    <p class="note">Versão do app: v24</p>
   </div>
 </section>
 </main>
@@ -373,7 +373,7 @@ const sample=()=>{const[y,m]=parse(TODAY);return{start:ymd(y,m,1),banks:{rbc:{na
 const RXD=/^\d{4}-\d{2}-\d{2}$/,isD=x=>typeof x==='string'&&RXD.test(x)&&!isNaN(Date.parse(x));
 const num=x=>typeof x==='number'&&isFinite(x)?x:(typeof x==='string'&&x.trim()!==''&&isFinite(+x)?+x:NaN);
 const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
-let SID=0;const sid=()=>Date.now()*1000+(SID++%1000);
+let LASTID=0;const sid=()=>{let t=Date.now()*10;if(t<=LASTID)t=LASTID+1;LASTID=t;return t};
 function sanitize(o){
   if(!o||typeof o!=='object'||!o.banks||typeof o.banks!=='object'||!Array.isArray(o.items))throw new Error('invalid');
   const BK=['rbc','eq'],r2=v=>Math.round(v*100)/100;
@@ -567,7 +567,7 @@ $('alerts').onclick=e=>{const btn=e.target.closest('[data-a]');if(!btn)return;
   if(act==='no'){S.dismiss=(S.dismiss||[]).concat(a.k);save();renderCal();toast('Aviso ignorado',()=>{S.dismiss=S.dismiss.filter(k=>k!==a.k)});return}
   let date=TODAY,st='now';
   if(act==='ok'){date=$('sd'+ix).value;st='sched';if(!date)return;if(date<TODAY)date=TODAY}
-  const t={id:Date.now(),tipo:'t',from:a.o,to:a.b,val:a.amt,date,rec:'1',st,desc:'Transferência'};
+  const t={id:newId(),tipo:'t',from:a.o,to:a.b,val:a.amt,date,rec:'1',st,desc:'Transferência'};
   S.items.push(t);save();all();
   const[,mm,dd]=parse(date);
   toast(`${st==='now'?'Transferência feita':'Agendada p/ '+pad(dd)+'/'+pad(mm)}: ${money(a.amt)}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)})};
@@ -576,7 +576,7 @@ $('next').onclick=()=>{vm++;if(vm>12){vm=1;vy++}renderCal()};
 document.querySelectorAll('[name=tipo]').forEach(r=>r.onchange=syncTipo);
 
 $('f').onsubmit=e=>{e.preventDefault();
-  const it={id:editId||Date.now(),tipo:document.querySelector('[name=tipo]:checked').value,desc:$('fDesc').value.trim(),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,bank:$('fBank').value,rec:$('fRec').value};
+  const it={id:editId||newId(),tipo:document.querySelector('[name=tipo]:checked').value,desc:$('fDesc').value.trim(),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,bank:$('fBank').value,rec:$('fRec').value};
   if(!it.desc||!(it.val>0)||!it.date)return;
   if(editId)S.items=S.items.map(i=>i.id===editId?{...i,...it}:i);else S.items.push(it);
   save();toast(editId?'Lançamento atualizado':'Lançamento adicionado');resetForm();all()};
@@ -704,7 +704,7 @@ $('uSave').onclick=()=>{if(!UP)return;
   UP.its.forEach(i=>{if(!i.auto)return;const it=S.items.find(z=>z.id===i.id);if(!it)return;it.ov=it.ov||{};it.ov[i.orig]={...(it.ov[i.orig]||{}),bank:i.bk}});
   if(yes)UP.its.forEach(i=>{const it=S.items.find(z=>z.id===i.id);if(it&&!(it.tipo==='t'&&it.st==='now')&&!(it.paid||[]).includes(i.orig))it.paid=(it.paid||[]).concat(i.orig)});
   save();closeUpd();all();renderAju();toast('Saldo atualizado: projeção recomeça hoje',()=>{S=JSON.parse(snap)})};
-let NID=0;const newId=()=>Date.now()*10+(NID++%10);
+const newId=()=>{let t=Date.now()*10;S.items.forEach(x=>{if(x.id>=t)t=x.id+1});if(t<=LASTID)t=LASTID+1;LASTID=t;return t};
 function editOne(i,orig,val,date,bank){i.ov=i.ov||{};const o={};if(val!==+i.val)o.val=val;if(date!==orig)o.date=date;if(bank&&bank!==i.bank)o.bank=bank;
   if(Object.keys(o).length)i.ov[orig]=o;else delete i.ov[orig]}
 function editFwd(i,orig,val,date,bank){
