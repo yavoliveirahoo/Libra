@@ -321,7 +321,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v22</p>
+    <p class="note">Versão do app: v23</p>
   </div>
 </section>
 </main>
@@ -334,7 +334,7 @@ h3{margin:22px 0 6px;font-size:20px}
 </div></div>
 <div id="upd" role="dialog" aria-modal="true" aria-labelledby="uT"><div class="box">
   <h3 id="uT">Atualizar saldo de hoje</h3>
-  <p class="note" style="margin:0">Digite o saldo que aparece agora no app do banco. Deixe em branco o banco que não quer ajustar.</p>
+  <p class="note" style="margin:0">Digite o saldo que aparece agora no app do banco. Ele vira o novo saldo inicial e a projeção recomeça de hoje. Deixe em branco o banco que não quer mudar.</p>
   <div class="row"><label><span id="uRl">RBC</span><input id="uR" type="number" step="0.01" inputmode="decimal"><small class="note" id="uRp"></small></label>
   <label><span id="uEl">EQ</span><input id="uE" type="number" step="0.01" inputmode="decimal"><small class="note" id="uEp"></small></label></div>
   <div id="uList"></div>
@@ -673,32 +673,37 @@ function pendList(days,incToday){const seen={},out=[];
   return out}
 let UP=null;
 function openUpd(){
-  const{days}=simulate(TODAY<S.start?S.start:TODAY);
   if(TODAY<S.start)return toast('A data dos saldos iniciais é depois de hoje');
-  const p={rbc:days[TODAY].rbc,eq:days[TODAY].eq},list=pendList(days,true);UP={list};
-  [['R','rbc'],['E','eq']].forEach(([k,b])=>{$('u'+k+'l').textContent=S.banks[b].name+' (real)';$('u'+k).value='';$('u'+k+'p').textContent='Previsto para hoje: '+money(p[b])});
-  $('uList').innerHTML=list.length?`<p class="note" style="margin:6px 0">Marque o que <b>já saiu ou já entrou</b> na conta. O que ficar desmarcado continua pendente.</p>`+
-    list.map((x,ix)=>{const[,m,d]=parse(x.k),i=x.i,lab=i.tipo==='t'?`Transferência ${S.banks[i.from].name} → ${S.banks[i.to].name}`:esc(i.desc);
-      const bk=i.tipo==='t'?'':' · '+nm(x.eff.rbc?'rbc':'eq');
-      return `<label class="chk"><input type="checkbox" data-u="${ix}" ${x.k<TODAY?'checked':''}><span>${lab}<br><small class="note">${pad(d)}/${pad(m)}${bk}</small></span><b>${money(Math.abs(x.eff.rbc||x.eff.eq||+i.val))}</b></label>`}).join(''):'';
-  $('upd').classList.add('on')}
+  const{days}=simulate(addDays(TODAY,1)),x=days[TODAY],its=dayItems(x).filter(i=>i.tipo!=='a');
+  const eff={rbc:0,eq:0},effAll={rbc:0,eq:0};
+  B.forEach(b=>x.it[b].forEach(i=>{const v=+i.val,e=i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(i.tipo==='r'?v:-v);effAll[b]+=e;if(i.tipo!=='a')eff[b]+=e}));
+  UP={its,eff,sod:{rbc:x.rbc-effAll.rbc,eq:x.eq-effAll.eq}};
+  [['R','rbc'],['E','eq']].forEach(([k,b])=>{$('u'+k+'l').textContent=S.banks[b].name+' (saldo real)';$('u'+k).value='';$('u'+k+'p').textContent='No Libra hoje: '+money(x[b])});
+  const dm=k=>k.slice(8)+'/'+k.slice(5,7);
+  $('uList').innerHTML=its.length?`<p style="margin:6px 0 4px;font-weight:600">Os lançamentos de hoje (${dm(TODAY)}) já saíram ou entraram no banco?</p>
+    <ul class="note" style="margin:0 0 6px;padding-left:18px">${its.map(i=>`<li>${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)} · ${money(+i.val)}</li>`).join('')}</ul>
+    <div class="seg"><label><input type="radio" name="uq" value="y"> Sim, já caíram</label><label><input type="radio" name="uq" value="n" checked> Ainda não</label></div>`
+    :`<p class="note" style="margin:6px 0">Nada vence hoje.</p>`;
+  $('upd').classList.add('on');setTimeout(()=>$('uR').focus(),50)}
 const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
 $('showAll').onchange=renderCal;$('uCancel').onclick=closeUpd;
 $('upd').onclick=e=>{if(e.target.id==='upd')closeUpd()};
 $('alerts').addEventListener('click',e=>{if(e.target.id==='odGo')openUpd()});
-$('uSave').onclick=()=>{if(!UP)return;const snap=JSON.stringify(S);
-  const pend={rbc:0,eq:0};
-  UP.list.forEach((x,ix)=>{const c=document.querySelector(`[data-u="${ix}"]`).checked,it=S.items.find(z=>z.id===x.i.id);if(!it)return;
-    if(c){if(!(it.tipo==='t'&&it.st==='now'))it.paid=(it.paid||[]).concat(x.i.orig)}
-    else{pend.rbc+=x.eff.rbc;pend.eq+=x.eff.eq}});
-  const real={rbc:$('uR').value,eq:$('uE').value};let n=0;
-  B.forEach(b=>{if(real[b]==='')return;S.items=S.items.filter(z=>!(z.tipo==='a'&&z.bank===b&&z.date===TODAY))});
-  const{days}=simulate(TODAY);
-  B.forEach(b=>{if(real[b]==='')return;const R=parseFloat(real[b]);if(isNaN(R))return;
-    const A=Math.round((R-(days[TODAY][b]-pend[b]))*100)/100;
-    if(Math.abs(A)>=0.01){S.items.push({id:Date.now()+n,tipo:'a',bank:b,val:A,date:TODAY,rec:'1',desc:'Ajuste de saldo'});n++}});
-  save();closeUpd();all();toast(n?'Saldo atualizado e projeção recalculada':'Confirmações salvas',()=>{S=JSON.parse(snap)})};
+$('uSave').onclick=()=>{if(!UP)return;
+  const real={rbc:$('uR').value.trim(),eq:$('uE').value.trim()};
+  if(real.rbc===''&&real.eq==='')return toast('Digite o saldo de pelo menos um banco');
+  const yes=!!document.querySelector('[name=uq][value=y]:checked'),snap=JSON.stringify(S),base={};
+  for(const b of B){if(real[b]===''){base[b]=UP.sod[b];continue}
+    const R=parseFloat(real[b].replace(',','.'));if(isNaN(R))return toast('Valor inválido no '+S.banks[b].name);
+    base[b]=yes?R-UP.eff[b]:R}
+  // recomeça a partir de hoje: o saldo real vira o saldo inicial
+  S.start=TODAY;B.forEach(b=>{S.banks[b].saldo=Math.round(base[b]*100)/100});
+  S.items=S.items.filter(z=>!(z.tipo==='a'&&z.date===TODAY));
+  // trava no banco atual as despesas automáticas de hoje, para a conta bater com o saldo digitado
+  UP.its.forEach(i=>{if(!i.auto)return;const it=S.items.find(z=>z.id===i.id);if(!it)return;it.ov=it.ov||{};it.ov[i.orig]={...(it.ov[i.orig]||{}),bank:i.bk}});
+  if(yes)UP.its.forEach(i=>{const it=S.items.find(z=>z.id===i.id);if(it&&!(it.tipo==='t'&&it.st==='now')&&!(it.paid||[]).includes(i.orig))it.paid=(it.paid||[]).concat(i.orig)});
+  save();closeUpd();all();renderAju();toast('Saldo atualizado: projeção recomeça hoje',()=>{S=JSON.parse(snap)})};
 let NID=0;const newId=()=>Date.now()*10+(NID++%10);
 function editOne(i,orig,val,date,bank){i.ov=i.ov||{};const o={};if(val!==+i.val)o.val=val;if(date!==orig)o.date=date;if(bank&&bank!==i.bank)o.bank=bank;
   if(Object.keys(o).length)i.ov[orig]=o;else delete i.ov[orig]}
