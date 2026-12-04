@@ -144,6 +144,23 @@ h3{margin:22px 0 6px;font-size:20px}
 .lt .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
 .lt .day.now .it{background:#F3FBF5;border-top-color:#D9EEDD}
 .lt .day .it.od{background:#fff4cc}
+/* Tema escuro v21: azul-petróleo, dia de hoje em destaque */
+.dk .tbox,.dk .sum div{border:1px solid #1F4552}.dk .tbox h4{color:#7FE3EC}
+.dk .btn{border-color:#1F4552}
+.dk .day{background:#121A1F;border-color:#1F4552;padding:0 0 4px;overflow:hidden}
+.dk .dh{background:#0F2A33;border-bottom:1px solid #1F4552;padding:8px 12px;align-items:center}
+.dk .dh .dn{border:1px solid #2BB3C0;border-radius:8px;padding:0 8px;color:#7FE3EC}
+.dk .dh .wd{color:#9CC9CF;font-weight:600}
+.dk .dh .bs .neg{color:#FF8A80}.dk .dh .bs .low{color:#FFB366}
+.dk .day .it{padding:7px 12px;border-top-color:#1A3540}
+.dk .day.now{border:2px solid #0E7C86;box-shadow:none}
+.dk .day.now .dh{background:#0E7C86;border-bottom-color:#0E7C86;color:#fff;padding:10px 12px}
+.dk .day.now .dh .dn{background:#fff;border-color:#fff;color:#0E7C86;font-size:22px;padding:0 9px}
+.dk .day.now .dh .wd{color:#D2F4F7;font-size:14px}
+.dk .day.now .dh .bs span{color:#fff}.dk .day.now .dh .bs .neg{color:#FFD0CC}.dk .day.now .dh .bs .low{color:#FFE0A3}
+.dk .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
+.dk .day.now .it{background:#12232A;border-top-color:#1F4552}
+.dk .day .it.od{background:#3a2f00}
 @media(max-width:600px){
  body{font-size:14px}
  header{padding-top:8px;padding-bottom:8px}.brand{font-size:17px}.brand i{width:16px;height:16px}
@@ -301,7 +318,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v20</p>
+    <p class="note">Versão do app: v21</p>
   </div>
 </section>
 </main>
@@ -949,7 +966,7 @@ function applyTheme(){const r=document.documentElement;
   else{r.setAttribute('data-theme',THEME);SETBYME=true}
   const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',THEME==='auto'?'light dark':THEME);
-  r.classList.toggle('lt',!dark);
+  r.classList.toggle('lt',!dark);r.classList.toggle('dk',dark);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#FBF5E1');
   document.querySelectorAll('[name=th]').forEach(x=>x.checked=x.value===THEME);
   if($('sPrev').classList.contains('on'))drawChart()}
