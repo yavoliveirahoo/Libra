@@ -302,7 +302,7 @@ h3{margin:22px 0 6px;font-size:20px}
     <div class="dtop" id="dTop"></div>
     <form class="dnew" id="dNew" autocomplete="off">
       <b>+ Novo</b>
-      <select id="nTipo" aria-label="Tipo"><option value="d">Despesa</option><option value="r">Receita</option></select>
+      <select id="nTipo" aria-label="Tipo"><option value="d">Despesa</option><option value="r">Receita</option><option value="t">Transferência</option></select>
       <input id="nDesc" maxlength="60" placeholder="Descrição" aria-label="Descrição" required>
       <input id="nVal" type="number" step="0.01" min="0.01" placeholder="Valor" aria-label="Valor" required>
       <input id="nDate" type="date" aria-label="Data" required>
@@ -320,6 +320,7 @@ h3{margin:22px 0 6px;font-size:20px}
     <div class="seg" role="radiogroup" aria-label="Tipo">
       <label><input type="radio" name="tipo" value="d" checked> Despesa</label>
       <label><input type="radio" name="tipo" value="r"> Receita</label>
+      <label><input type="radio" name="tipo" value="t"> Transferência</label>
     </div>
     <label>Descrição<input id="fDesc" required maxlength="60" placeholder="Cartão Walmart"></label>
     <div class="row">
@@ -376,7 +377,7 @@ h3{margin:22px 0 6px;font-size:20px}
   <h3>E se…</h3>
   <p class="note" style="margin:0 0 8px">Teste uma despesa ou receita sem salvar. O gráfico mostra como ficaria.</p>
   <form id="sf">
-    <div class="seg"><label><input type="radio" name="st" value="d" checked> Despesa</label><label><input type="radio" name="st" value="r"> Receita</label></div>
+    <div class="seg"><label><input type="radio" name="st" value="d" checked> Despesa</label><label><input type="radio" name="st" value="r"> Receita</label><label><input type="radio" name="st" value="t"> Transferência</label></div>
     <label>Descrição<input id="sDesc" maxlength="60" placeholder="Conserto do carro"></label>
     <div class="row"><label>Valor (CA$)<input id="sVal" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
     <label>Data<input id="sDate" type="date" required></label></div>
@@ -432,7 +433,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v35</p>
+    <p class="note">Versão do app: v36</p>
   </div>
 </section>
 </main>
@@ -517,7 +518,7 @@ function sanitize(o){
     if(!isD(r.date))return;
     let id=num(r.id);if(isNaN(id)||!Number.isSafeInteger(id)||ids.has(id))id=sid();ids.add(id);
     const it={id,tipo,val:r2(val),date:r.date,rec:['1','w','q','m'].includes(r.rec)?r.rec:'1',desc:str(r.desc,60)};
-    if(tipo==='t'){if(!BK.includes(r.from)||!BK.includes(r.to)||r.from===r.to)return;Object.assign(it,{from:r.from,to:r.to,st:r.st==='now'?'now':'sched',desc:'Transferência',rec:'1'})}
+    if(tipo==='t'){if(!BK.includes(r.from)||!BK.includes(r.to)||r.from===r.to)return;Object.assign(it,{from:r.from,to:r.to,st:r.st==='now'?'now':'sched',desc:str(r.desc,60).trim()||'Transferência'})}
     else if(tipo==='a'){if(!BK.includes(r.bank))return;Object.assign(it,{bank:r.bank,rec:'1',desc:'Ajuste de saldo'})}
     else it.bank=BK.includes(r.bank)?r.bank:(tipo==='d'?'auto':'rbc');
     const sk=dl(r.skip),pd=dl(r.paid);if(sk.length)it.skip=sk;if(pd.length)it.paid=pd;
@@ -727,17 +728,22 @@ function renderList(){
   const its=[...S.items].sort((a,b)=>a.date.localeCompare(b.date));
   $('list').innerHTML=its.length?its.map(i=>{const[y,m,d]=parse(i.date);
     if(i.tipo==='a')return `<li><div><b>Ajuste de saldo ${nm(i.bank)}</b><br><small>${pad(d)}/${pad(m)}/${y}</small></div><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b><button class="x" data-x="${i.id}" aria-label="Apagar">×</button></li>`;
-    if(i.tipo==='t')return `<li><div><b>Transferência ${nm(i.from)} → ${nm(i.to)}</b><br><small>${pad(d)}/${pad(m)}/${y} · ${i.st==='now'?'feita':'agendada'}</small></div>
+    if(i.tipo==='t')return `<li><div data-e="${i.id}" style="cursor:pointer"><b>⇄ ${esc(i.desc&&i.desc!=='Transferência'?i.desc+' · ':'')}${nm(i.from)} ➡ ${nm(i.to)}</b><br><small>${pad(d)}/${pad(m)}/${y} · ${RECL[i.rec]||'uma vez'}${i.until?' até '+i.until.slice(8)+'/'+i.until.slice(5,7):''} · ${i.st==='now'?'feita':(!i.rec||i.rec==='1')?'agendada':'transferência'}</small></div>
     <b>${money(+i.val)}</b><button class="x" data-x="${i.id}" aria-label="Apagar">×</button></li>`;
     return `<li><div data-e="${i.id}" style="cursor:pointer"><b>${esc(i.desc)}</b><br><small>${pad(d)}/${pad(m)}/${y} · ${RECL[i.rec]||'uma vez'}${i.until?' até '+i.until.slice(8)+'/'+i.until.slice(5,7)+'/'+i.until.slice(0,4):''}${i.ov&&Object.keys(i.ov).length?' · '+Object.keys(i.ov).length+' editado(s)':''}${i.skip&&i.skip.length?' · já pago '+i.skip.map(x=>x.slice(8)+'/'+x.slice(5,7)).join(', '):''} · ${i.bank==='auto'?'automático':nm(i.bank)}</small></div>
     <b style="color:var(${i.tipo==='r'?'--ok':'--bad'})">${i.tipo==='r'?'+':'−'}${money(+i.val).replace('−','')}</b>
     <button class="x" data-x="${i.id}" aria-label="Apagar">×</button></li>`}).join(''):'<li class="note">Nenhum lançamento ainda. Adicione o primeiro acima.</li>';
-  $('fBank').options[1].textContent=S.banks.rbc.name;$('fBank').options[2].textContent=S.banks.eq.name;
+  syncTipo();
 }
 function resetForm(){editId=null;$('f').reset();$('fDate').value=TODAY;$('fSave').textContent='Adicionar';$('fCancel').hidden=true;syncTipo()}
-function syncTipo(){const r=document.querySelector('[name=tipo]:checked').value==='r',a=$('fBank').options[0];
-  a.disabled=r;if(r&&$('fBank').value==='auto')$('fBank').value='rbc';
-  $('fHint').textContent=r?'Receita entra sempre no banco escolhido.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
+// opções do seletor de banco conforme o tipo (despesa: Auto/RBC/EQ · receita: RBC/EQ · transferência: RBC ➡ EQ / EQ ➡ RBC)
+function bankSel(sel,tipo,prefix){const cur=sel.value,o=b=>b==='rbc'?'eq':'rbc';
+  const opts=tipo==='t'?B.map(b=>[b,`${nm(b)} ➡ ${nm(o(b))}`]):(tipo==='d'?[['auto',(prefix||'')+'Automático']]:[]).concat(B.map(b=>[b,(prefix||'')+nm(b)]));
+  sel.innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');sel.value=opts.some(([v])=>v===cur)?cur:opts[0][0]}
+const otherB=b=>b==='rbc'?'eq':'rbc';
+function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;bankSel($('fBank'),t);$('fDesc').required=t!=='t';$('fDesc').placeholder=t==='t'?'Transferência (opcional)':'Cartão Walmart';
+  $('fBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco';
+  $('fHint').textContent=t==='r'?'Receita entra sempre no banco escolhido.':t==='t'?'Transferência entre seus bancos. Fica agendada até você marcar como paga.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
 function all(){renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev()}
@@ -764,16 +770,19 @@ $('next').onclick=()=>{vm++;if(vm>12){vm=1;vy++}renderCal()};
 document.querySelectorAll('[name=tipo]').forEach(r=>r.onchange=syncTipo);
 
 $('f').onsubmit=e=>{e.preventDefault();
-  const it={id:editId||newId(),tipo:document.querySelector('[name=tipo]:checked').value,desc:$('fDesc').value.trim(),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,bank:$('fBank').value,rec:$('fRec').value};
+  const tp=document.querySelector('[name=tipo]:checked').value;
+  const it={id:editId||newId(),tipo:tp,desc:$('fDesc').value.trim()||(tp==='t'?'Transferência':''),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,rec:$('fRec').value};
+  if(tp==='t'){it.from=$('fBank').value;it.to=otherB(it.from);it.st='sched'}else it.bank=$('fBank').value;
   if(!it.desc||!(it.val>0)||!it.date)return;
+  if(editId&&tp!=='t'){const o=S.items.find(i=>i.id===editId);if(o&&o.tipo==='t'){delete o.from;delete o.to;delete o.st}}
   if(editId)S.items=S.items.map(i=>i.id===editId?{...i,...it}:i);else S.items.push(it);
   save();toast(editId?'Lançamento atualizado':'Lançamento adicionado');resetForm();all()};
 $('fCancel').onclick=resetForm;
 $('list').onclick=e=>{const x=e.target.closest('[data-x]'),ed=e.target.closest('[data-e]');
   if(x){const id=+x.dataset.x,old=S.items.find(i=>i.id===id);S.items=S.items.filter(i=>i.id!==id);save();all();toast('Apagado: '+old.desc,()=>S.items.push(old))}
-  else if(ed){const i=S.items.find(i=>i.id===+ed.dataset.e);if(!i||i.tipo==='t'||i.tipo==='a')return;editId=i.id;
+  else if(ed){const i=S.items.find(i=>i.id===+ed.dataset.e);if(!i||i.tipo==='a')return;editId=i.id;
     document.querySelector(`[name=tipo][value="${i.tipo}"]`).checked=true;syncTipo();
-    $('fDesc').value=i.desc;$('fVal').value=i.val;$('fDate').value=i.date;$('fBank').value=i.bank;$('fRec').value=i.rec;
+    $('fDesc').value=i.desc;$('fVal').value=i.val;$('fDate').value=i.date;$('fBank').value=i.tipo==='t'?i.from:i.bank;$('fRec').value=i.rec||'1';
     $('fSave').textContent='Salvar';$('fCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}};
 
 ['aStart','aRn','aRs','aRm','aEn','aEs','aEm'].forEach(id=>$(id).onchange=()=>{
@@ -879,12 +888,14 @@ const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
 $('showAll').onchange=renderCal;
 $('nDate').value=TODAY;
-$('nTipo').onchange=()=>{const r=$('nTipo').value==='r';$('nBank').options[0].disabled=r;if(r&&$('nBank').value==='auto')$('nBank').value='rbc'};
+$('nTipo').onchange=()=>{$('nDesc').required=$('nTipo').value!=='t';bankSel($('nBank'),$('nTipo').value,$('nTipo').value==='t'?'':'Banco: ');$('nDesc').placeholder=$('nTipo').value==='t'?'Descrição (opcional)':'Descrição'};
 $('dNew').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('nVal').value)*100)/100,desc=$('nDesc').value.trim(),date=$('nDate').value;
-  if(!desc||!(val>0)||!date)return toast('Preencha descrição, valor e data');
-  const it={id:newId(),tipo:$('nTipo').value,desc,val,date,bank:$('nBank').value,rec:$('nRec').value},snap=JSON.stringify(S.items);
+  const tp=$('nTipo').value,d2=desc||(tp==='t'?'Transferência':'');
+  if(!d2||!(val>0)||!date)return toast('Preencha descrição, valor e data');
+  const it={id:newId(),tipo:tp,desc:d2,val,date,rec:$('nRec').value},snap=JSON.stringify(S.items);
+  if(tp==='t'){it.from=$('nBank').value;it.to=otherB(it.from);it.st='sched'}else it.bank=$('nBank').value;
   S.items.push(it);save();all();$('nDesc').value='';$('nVal').value='';$('nDesc').focus();
-  toast('Lançado: '+desc+(it.bank==='auto'?' (banco automático)':''),()=>{S.items=JSON.parse(snap)})};
+  toast('Lançado: '+(tp==='t'?`${nm(it.from)} ➡ ${nm(it.to)} ${money(val)}`:d2)+(it.bank==='auto'?' (banco automático)':''),()=>{S.items=JSON.parse(snap)})};
 $('dGrid').onclick=e=>{const x=e.target.closest('[data-id]');if(x&&e.target.closest('[data-pay]'))togglePaid(+x.dataset.id,x.dataset.o,x.dataset.dt)};
 $('dGrid').ondblclick=e=>{const x=e.target.closest('[data-id]');if(x&&!e.target.closest('[data-pay]'))openDlg(+x.dataset.id,x.dataset.o)};
 $('dTop').onclick=e=>{if(e.target.id==='goUpd2')openUpd()};
@@ -1022,7 +1033,7 @@ function lowOf(arr,b){let m=null;arr.forEach(p=>{if(!m||p[b]<m.v)m={v:p[b],k:p.k
 function renderPrev(){
   const from=TODAY<S.start?S.start:TODAY,end=addDays(from,Math.max(PR,40));
   $('lgR').textContent=S.banks.rbc.name;$('lgE').textContent=S.banks.eq.name;
-  [1,2].forEach(n=>{$('sBank').options[n].textContent=S.banks[B[n-1]].name});
+  syncSt();
   const b0=simulate(end),base=series(b0.days,from,PR);
   let cur=base,sim=null;
   if(SIM.length){sim=simWith(SIM,end);cur=series(sim.days,from,PR)}
@@ -1037,7 +1048,7 @@ function renderPrev(){
   $('pAl').innerHTML=`<li class="plh">Plano para ficar acima do mínimo${SIM.length?' (com a simulação)':''}<small>Próximos ${PR} dias. Cada passo já conta com os anteriores.</small></li>`+
     (ln.length?ln.join(''):`<li class="pl ok"><span class="pt">✅ Nenhum dia abaixo do mínimo${SIM.length?'. A simulação cabe!':'.'}</span></li>`);
   // lista simulada
-  $('sList').innerHTML=SIM.map((i,ix)=>{const[,m,d]=parse(i.date);return `<li><div><b>${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${pad(d)}/${pad(m)} · ${RECL[i.rec]} · ${i.bank==='auto'?'automático':nm(i.bank)}</small></div><b style="color:var(${i.tipo==='r'?'--ok':'--bad'})">${i.tipo==='r'?'+':'−'}${money(i.val)}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}).join('');
+  $('sList').innerHTML=SIM.map((i,ix)=>{const[,m,d]=parse(i.date);return `<li><div><b>${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${pad(d)}/${pad(m)} · ${RECL[i.rec]} · ${i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):i.bank==='auto'?'automático':nm(i.bank)}</small></div><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'⇄ ':'−'}${money(i.val)}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}).join('');
   $('sActs').hidden=!SIM.length;
   renderGoal(b0.days);
 }
@@ -1097,11 +1108,13 @@ $('pAl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=
   S.items.push(t);save();all();toast(`Agendada ${dm2(date)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)})};
 const dm2=k=>k.slice(8)+'/'+k.slice(5,7);
 $('pRange').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;PR=+b.dataset.r;document.querySelectorAll('#pRange .btn').forEach(x=>x.classList.toggle('on',x===b));renderPrev()};
-document.querySelectorAll('[name=st]').forEach(r=>r.onchange=()=>{const rc=r.value==='r'&&r.checked;$('sBank').options[0].disabled=rc;if(rc&&$('sBank').value==='auto')$('sBank').value='rbc'});
+const syncSt=()=>{const t=document.querySelector('[name=st]:checked').value;bankSel($('sBank'),t);$('sBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco'};
+document.querySelectorAll('[name=st]').forEach(r=>r.onchange=syncSt);
 $('sDate').value=TODAY;
 $('sf').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('sVal').value)*100)/100,date=$('sDate').value;if(!(val>0)||!date)return;
   const tipo=document.querySelector('[name=st]:checked').value;
-  SIM.push({id:-(SIM.length+1),tipo,desc:$('sDesc').value.trim()||(tipo==='d'?'Despesa simulada':'Receita simulada'),val,date,bank:$('sBank').value,rec:$('sRec').value});
+  const si={id:-(SIM.length+1),tipo,desc:$('sDesc').value.trim()||(tipo==='d'?'Despesa simulada':tipo==='r'?'Receita simulada':'Transferência simulada'),val,date,rec:$('sRec').value};
+  if(tipo==='t'){si.from=$('sBank').value;si.to=otherB(si.from);si.st='sched'}else si.bank=$('sBank').value;SIM.push(si);
   $('sVal').value='';$('sDesc').value='';renderPrev();$('pFig').scrollIntoView({behavior:'smooth',block:'center'})};
 $('sList').onclick=e=>{const x=e.target.closest('[data-sx]');if(x){SIM.splice(+x.dataset.sx,1);renderPrev()}};
 $('sClear').onclick=()=>{SIM=[];renderPrev()};
