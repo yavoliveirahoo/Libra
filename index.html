@@ -192,6 +192,8 @@ h3{margin:22px 0 6px;font-size:20px}
 .khint{display:none}@media(min-width:1000px){.khint{display:block}}
 .sycode{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;user-select:all}
 #syQR{background:#fff;padding:8px;border-radius:10px;justify-self:start}#syQR svg{display:block;width:180px;height:180px}
+.bkh{font-weight:800;font-size:15px;padding:14px 0 4px!important;border:0!important}
+.bkr .chk span{flex:1}.bkr .chk b{white-space:nowrap}.bkr .chk small{display:block;margin-top:2px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -334,8 +336,19 @@ h3{margin:22px 0 6px;font-size:20px}
       <button class="btn" type="button" id="fCancel" hidden>Cancelar edição</button>
     </div>
   </form>
-  <button class="btn" type="button" id="goImp" style="margin-top:16px">Importar CSV</button>
+  <div class="row" style="margin-top:16px;max-width:560px"><button class="btn" type="button" id="goImp">Importar CSV</button><button class="btn" type="button" id="goBank">Importar extrato do banco</button></div>
   <ul class="list" id="list"></ul>
+</section>
+
+<section id="sBk">
+  <div class="panel">
+    <h3 style="margin-top:0">Importar extrato do banco</h3>
+    <p class="note" style="margin:0">Baixe o CSV de transações no site do RBC e do EQ (pode escolher os dois arquivos juntos). O Libra marca como pago o que bateu, junta as transferências entre seus bancos e mostra o que é novo. Nada muda até você tocar em Aplicar.</p>
+    <label>Arquivos CSV do banco<input type="file" id="bkFile" accept=".csv,text/csv" multiple></label>
+    <button class="btn" id="bkBack" type="button">Voltar</button>
+  </div>
+  <ul class="list" id="bkList" style="max-width:760px"></ul>
+  <div class="panel" id="bkFoot" hidden><div id="bkBal"></div><button class="btn pri" id="bkGo" type="button">Aplicar</button></div>
 </section>
 
 <section id="sImp">
@@ -419,7 +432,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v34</p>
+    <p class="note">Versão do app: v35</p>
   </div>
 </section>
 </main>
@@ -519,6 +532,8 @@ function sanitize(o){
   if(Array.isArray(o.dismiss))out.dismiss=o.dismiss.filter(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}\|(rbc|eq)$/.test(k)).slice(0,3000);
   if(o.goal&&typeof o.goal==='object'){const m=num(o.goal.meta);out.goal={meta:isNaN(m)||m<0?0:r2(m),dest:str(o.goal.dest,30),keys:str(o.goal.keys,80)}}
   if(typeof o.lastBackup==='string'&&!isNaN(Date.parse(o.lastBackup)))out.lastBackup=new Date(o.lastBackup).toISOString();
+  if(o.bankMap&&typeof o.bankMap==='object'&&!Array.isArray(o.bankMap)){const m={};Object.keys(o.bankMap).slice(0,800).forEach(k=>{const v=num(o.bankMap[k]);if(typeof k==='string'&&k.length<=60&&/^[A-Z ]*$/.test(k)&&Number.isSafeInteger(v))m[k]=v});out.bankMap=m}
+  if(Array.isArray(o.bankSeen))out.bankSeen=o.bankSeen.filter(x=>typeof x==='string'&&x.length<=120&&/^(rbc|eq)\|\d{4}-\d{2}-\d{2}\|-?\d+\.\d{2}\|[A-Z ]*$/.test(x)).slice(-3000);
   const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
     &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
     const v=num(sy.ver);out.sync={url:sy.url,key:sy.key,id:sy.id,kraw:sy.kraw,ver:isNaN(v)||v<0?0:Math.floor(v),dirty:sy.dirty===true,at:typeof sy.at==='string'&&!isNaN(Date.parse(sy.at))?sy.at:null}}
@@ -1276,6 +1291,116 @@ function applyTheme(){const r=document.documentElement;
 document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':'Tema claro')});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(THEME==='auto')applyTheme()});
 applyTheme();
+// ===== Importar extrato do banco (RBC / EQ)
+let BK=null;
+const bkNum=x=>{const t=String(x||'').replace(/[$,\s]/g,'');if(t==='')return NaN;return parseFloat(t)};
+const bkKey=d=>String(d||'').toUpperCase().replace(/[^A-Z ]+/g,' ').split(' ').filter(w=>w.length>=2&&!/\d/.test(w)).join(' ').trim().slice(0,60);
+const bkTok=d=>String(d||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z]+/).filter(w=>w.length>=4&&!['payment','transfer','from','with','bank','misc','bill','sent','received','interac','auto','withdrawal','deposit','direct','card','internet'].includes(w));
+function bkParse(text){
+  const rows=csvRows(text.replace(/^﻿/,''));if(rows.length<2)return null;
+  const h=rows[0].map(x=>x.trim().toLowerCase()),ix=n=>h.indexOf(n);
+  const out=[];let bank=null,stmt=null;
+  if(ix('account type')>=0&&ix('cad$')>=0&&ix('transaction date')>=0){bank='rbc';
+    const cD=ix('transaction date'),c1=ix('description 1'),c2=ix('description 2'),cA=ix('cad$');
+    rows.slice(1).forEach(r=>{const m=String(r[cD]||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const a=bkNum(r[cA]);if(!m||isNaN(a)||!a)return;
+      out.push({bank,date:ymd(+m[3],+m[1],+m[2]),desc:((r[c1]||'')+' '+(r[c2]||'')).replace(/\s+/g,' ').trim().slice(0,80),amt:Math.round(a*100)/100})})}
+  else if(ix('transfer date')>=0&&ix('amount')>=0&&ix('description')>=0){bank='eq';
+    const cD=ix('transfer date'),cS=ix('description'),cA=ix('amount'),cB=ix('balance');
+    rows.slice(1).forEach(r=>{const d=String(r[cD]||'').trim(),a=bkNum(r[cA]),b=cB>=0?bkNum(r[cB]):NaN;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(a)||!a)return;
+      const t={bank,date:d,desc:String(r[cS]||'').replace(/\s+/g,' ').trim().slice(0,80),amt:Math.round(a*100)/100};out.push(t);
+      if(!isNaN(b)&&(!stmt||d>stmt.date))stmt={date:d,bal:Math.round(b*100)/100}})}
+  else return null;
+  out.forEach(t=>t.h=[t.bank,t.date,t.amt.toFixed(2),bkKey(t.desc)].join('|'));
+  return{bank,txs:out,stmt}}
+function bkOccs(days){const occ=[],seen={};
+  Object.keys(days).forEach(k=>B.forEach(b=>days[k].it[b].forEach(i=>{if(i.tipo==='a')return;const pd=isPaid(i);
+    const key=i.id+'|'+i.orig;if(i.tipo==='t'){if(seen[key])return;seen[key]=1;occ.push({i,k:i.date||k,orig:i.orig,b:i.from,to:i.to,t:true,pd});return}
+    occ.push({i,k:i.date||k,orig:i.orig,b,dir:i.tipo==='r'?1:-1,pd})})));
+  // ocorrências marcadas como "já pago antes" (Checked X na importação): podem ter caído agora
+  S.items.forEach(i=>{if(i.tipo!=='d'&&i.tipo!=='r')return;(i.skip||[]).forEach(k=>{if(k<S.start)return;occ.push({i,k,orig:k,b:B.includes(i.bank)?i.bank:'rbc',dir:i.tipo==='r'?1:-1,sk:true})})});
+  return occ}
+const dd=(a,b)=>Math.round(Math.abs(dnum(a)-dnum(b)));
+function bkAnalyze(files){
+  let txs=[];const stm={};files.forEach(f=>{txs=txs.concat(f.txs);if(f.stmt)stm[f.bank]=f.stmt});
+  const seenH=new Set(S.bankSeen||[]),skipped={old:0,dup:0};
+  txs=txs.filter(t=>{if(t.date<S.start){skipped.old++;return false}if(seenH.has(t.h)){skipped.dup++;return false}return true}).sort((a,b)=>a.date.localeCompare(b.date));
+  const maxD=txs.reduce((m,t)=>t.date>m?t.date:m,TODAY),{days}=simulate(addDays(maxD>TODAY?maxD:TODAY,25));
+  const occ=bkOccs(days),used=new Set(),res=[],map=S.bankMap||{};
+  // 1) transferências entre RBC e EQ
+  const pairDone=new Set();
+  txs.forEach((t,ti)=>{if(pairDone.has(ti)||t.amt>=0)return;
+    const j=txs.findIndex((u,ui)=>!pairDone.has(ui)&&ui!==ti&&u.bank!==t.bank&&u.amt>0&&Math.abs(u.amt+t.amt)<0.005&&dd(u.date,t.date)<=2);if(j<0)return;
+    pairDone.add(ti);pairDone.add(j);const u=txs[j];
+    const o=occ.find(c=>c.t&&!c.pd&&!used.has(c)&&c.b===t.bank&&c.to===u.bank&&Math.abs(+c.i.val-(-t.amt))<0.005&&dd(c.k,t.date)<=7);if(o)used.add(o);
+    res.push({g:'tr',t,u,o,on:true})});
+  // 2) despesas e receitas
+  txs.forEach((t,ti)=>{if(pairDone.has(ti))return;const v=Math.abs(t.amt),dir=t.amt<0?-1:1,key=bkKey(t.desc),tk=bkTok(t.desc);let best=null;
+    occ.forEach(c=>{if(c.t||used.has(c)||c.dir!==dir)return;const cv=+c.i.val,dv=Math.abs(cv-v),days=dd(c.k,t.date),learned=map[key]===c.i.id;
+      const name=tk.some(w=>bkTok(c.i.desc).includes(w)),exact=dv<0.005,near=dv<=Math.max(10,cv*0.05);
+      let g=null;if(learned&&days<=20&&(exact||near||dv<=cv*0.25))g=exact&&days<=5?'ok':'near';
+      else if(exact&&days<=5)g='ok';else if(near&&days<=5)g='near';else if((exact||near)&&name&&days<=20)g='near';
+      if(!g)return;const sc=(g==='ok'?0:100)+days*2+(c.b===t.bank?0:3)+(learned?-50:0)+(name?-5:0)+dv+(c.pd||c.sk?30:0);
+      if(!best||sc<best.sc)best={c,g,sc,days,dv}});
+    if(best){used.add(best.c);const rec=best.c.i.rec&&best.c.i.rec!=='1';
+      res.push({g:best.g,t,o:best.c,days:best.days,dv:best.dv,on:true,series:rec&&best.days>5});return}
+    const internal=t.bank==='eq'&&t.amt<0&&/transfer from\s+\d+\s+to\s+\d+/i.test(t.desc);
+    res.push({g:'new',t,on:true,as:internal?'sav':t.amt>0?'r':'d'})});
+  const order={ok:0,near:1,tr:2,new:3};res.sort((a,b)=>order[a.g]-order[b.g]||a.t.date.localeCompare(b.t.date));
+  return{res,stm,skipped}}
+function bkRender(){const el=$('bkList');if(!BK){el.innerHTML='';$('bkFoot').hidden=true;return}
+  const dm=k=>k.slice(8)+'/'+k.slice(5,7),bn=b=>nm(b),mv=v=>(v<0?'−':'+')+money(Math.abs(v)).replace('−','');
+  const H={ok:'✓ Bateu com o previsto',near:'≈ Parecido (confira)',tr:'⇄ Transferência entre seus bancos',new:'＋ Novos (não estavam no Libra)'};let h='',last='';
+  BK.res.forEach((r,ix)=>{if(r.g!==last){h+=`<li class="bkh">${H[r.g]}</li>`;last=r.g}const t=r.t;
+    let right='';
+    if(r.g==='tr')right=`${bn(t.bank)} ➡ ${bn(r.u.bank)}${r.o?' · marca a agendada como paga':' · cria transferência paga'}`;
+    else if(r.g==='new')right=`<select data-as="${ix}" style="width:auto;min-height:34px;padding:2px 6px;font-size:13px">${[['d','Lançar como despesa paga'],['r','Lançar como receita paga'],['sav','Lançar como poupança'],['skip','Ignorar']].filter(([v])=>v!=='r'||t.amt>0).filter(([v])=>(v!=='d'&&v!=='sav')||t.amt<0).map(([v,l])=>`<option value="${v}" ${r.as===v?'selected':''}>${l}</option>`).join('')}</select>`;
+    else{const o=r.o,ov=+o.i.val;right=`→ <b>${esc(o.i.desc)}</b> ${dm(o.k)}${o.pd?' · já estava marcado como pago':''}${o.b!==t.bank?' · '+bn(o.b)+'→'+bn(t.bank):''}${r.dv>0.004?` · valor real ${money(Math.abs(t.amt))} (era ${money(ov)})`:''}${r.days?` · ${r.days} dia(s) de diferença`:''}`;
+      if(r.series)right+=`<span style="display:flex;gap:6px;align-items:center;padding-top:6px;color:var(--ink)"><input type="checkbox" data-ser="${ix}" checked style="width:20px;min-height:20px">Mudar a série para o dia ${t.date.slice(8)} (este e os próximos)</span>`}
+    h+=`<li class="bkr"><label class="chk" style="border:0;padding:0;align-items:flex-start"><input type="checkbox" data-on="${ix}" ${r.on?'checked':''}><span><b>${dm(t.date)}</b> · ${bn(t.bank)} · ${esc(t.desc)}<br><small class="note">${right}</small></span><b class="${t.amt<0?'neg2':'pos'}">${mv(r.g==='tr'?t.amt:t.amt)}</b></label></li>`});
+  const sk=BK.skipped;h+=sk.old||sk.dup?`<li class="note">${sk.old?sk.old+' linha(s) antes do saldo inicial ignorada(s). ':''}${sk.dup?sk.dup+' já importada(s) antes.':''}</li>`:'';
+  if(!BK.res.length)h+='<li class="note">Nada novo neste extrato.</li>';
+  el.innerHTML=h;$('bkFoot').hidden=!BK.res.length&&!BK.stm.eq;
+  const s=BK.stm.eq;$('bkBal').innerHTML=s?`<label class="chk"><input type="checkbox" id="bkAdj" checked><span>Depois de aplicar, ajustar o <b>saldo real do ${nm('eq')}</b> para o saldo do extrato: <b>${money(s.bal)}</b> em ${dm(s.date)}</span></label>`:''}
+function bkRealAt(date,b){const{days}=simulate(date>TODAY?date:TODAY);let r=+S.banks[b].saldo||0;
+  for(let k=S.start;k<=date;k=addDays(k,1)){const x=days[k];if(!x)break;x.it[b].forEach(i=>{if(isPaid(i))r+=effOf(i)})}return Math.round(r*100)/100}
+function bkPay(o,t,setVal){const i=S.items.find(z=>z.id===o.i.id);if(!i)return null;
+  if(o.sk){i.skip=(i.skip||[]).filter(k=>k!==o.orig);if(!i.skip.length)delete i.skip}
+  const val=Math.abs(t.amt),rec=i.rec&&i.rec!=='1';
+  if(!rec){if(setVal)i.val=val;i.date=t.date;if(i.tipo!=='t')i.bank=t.bank;i.paid=[t.date];return i}
+  const ov=(i.ov||{})[o.orig]||{};editOne(i,o.orig,setVal?val:+(ov.val??i.val),t.date,i.tipo==='t'?undefined:t.bank);
+  i.paid=(i.paid||[]).includes(o.orig)?i.paid:(i.paid||[]).concat(o.orig);return i}
+function bkApply(){if(!BK)return;const snap=JSON.stringify(S);let n={ok:0,new:0,tr:0},map={...(S.bankMap||{})},seen=new Set(S.bankSeen||[]);
+  BK.res.forEach((r,ix)=>{const c=document.querySelector(`[data-on="${ix}"]`);if(!c||!c.checked)return;const t=r.t;
+    if(r.g==='tr'){if(r.o){const i=S.items.find(z=>z.id===r.o.i.id);if(i){if(!i.rec||i.rec==='1'){i.date=t.date;i.st='now'}else{bkPay(r.o,t,false)}}}
+      else S.items.push({id:newId(),tipo:'t',from:t.bank,to:r.u.bank,val:Math.abs(t.amt),date:t.date,rec:'1',st:'now',desc:'Transferência'});
+      seen.add(t.h);seen.add(r.u.h);n.tr++;return}
+    if(r.g==='ok'||r.g==='near'){const ser=document.querySelector(`[data-ser="${ix}"]`);
+      if(ser&&ser.checked){const i=S.items.find(z=>z.id===r.o.i.id);if(i){const val=Math.abs(t.amt);editFwd(i,r.o.orig,+i.val,t.date,undefined);
+          const it=S.items.filter(z=>z.desc===i.desc&&z.tipo===i.tipo&&occurs(z,t.date)).pop();
+          if(it){if(r.dv>0.004||t.bank!==(it.bank==='auto'?null:it.bank)){it.ov=it.ov||{};it.ov[t.date]={...(it.ov[t.date]||{}),...(r.dv>0.004?{val}:{}),bank:t.bank}}
+            it.paid=(it.paid||[]).concat(t.date);map[bkKey(t.desc)]=it.id}}}
+      else{const i=bkPay(r.o,t,r.dv>0.004);if(i)map[bkKey(t.desc)]=i.id}
+      seen.add(t.h);n.ok++;return}
+    if(r.g==='new'){const as=(document.querySelector(`[data-as="${ix}"]`)||{}).value||r.as;if(as==='skip'){seen.add(t.h);return}
+      const G=S.goal||{},desc=as==='sav'?'Poupança'+(G.dest?' → '+G.dest:''):t.desc.slice(0,60);
+      S.items.push({id:newId(),tipo:as==='r'?'r':'d',desc,val:Math.abs(t.amt),date:t.date,bank:t.bank,rec:'1',paid:[t.date],...(as==='sav'?{sav:true}:{})});
+      seen.add(t.h);n.new++}});
+  S.bankMap=map;S.bankSeen=[...seen].slice(-3000);
+  let adj='';const s=BK.stm.eq,ac=$('bkAdj');
+  if(s&&ac&&ac.checked&&s.date>=S.start){S.items=S.items.filter(z=>!(z.tipo==='a'&&z.bank==='eq'&&z.date===s.date));
+    const real=bkRealAt(s.date,'eq'),diff=Math.round((s.bal-real)*100)/100;
+    if(Math.abs(diff)>=0.01){S.items.push({id:newId(),tipo:'a',bank:'eq',val:diff,date:s.date,rec:'1',desc:'Ajuste de saldo'});adj=` · ajuste EQ ${diff>0?'+':'−'}${money(Math.abs(diff))}`}}
+  save();BK=null;$('bkFile').value='';bkRender();all();showSec('sDes');
+  toast(`${n.ok} pago(s), ${n.tr} transferência(s), ${n.new} novo(s)${adj}`,()=>{S=JSON.parse(snap)})}
+$('goBank').onclick=()=>{showSec('sBk');BK=null;bkRender();window.scrollTo(0,0)};
+$('bkBack').onclick=()=>{BK=null;showSec('sDes')};
+$('bkFile').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const parsed=[];
+  for(const f of fs){if(f.size>5*1024*1024){toast('Arquivo grande demais: '+f.name);continue}const txt=await f.text(),p=bkParse(txt);
+    if(!p){toast('Formato não reconhecido: '+f.name+' (use o CSV do RBC ou do EQ)');continue}parsed.push(p)}
+  if(!parsed.length)return;BK=bkAnalyze(parsed);bkRender()};
+$('bkList').onchange=e=>{const a=e.target.closest('[data-as]');if(a&&BK){BK.res[+a.dataset.as].as=a.value;const c=document.querySelector(`[data-on="${a.dataset.as}"]`);if(c)c.checked=a.value!=='skip'}};
+$('bkGo').onclick=bkApply;
+
 // ===== Sincronização via Supabase (dados criptografados de ponta a ponta)
 var SYAPPLY=false,SYT=null,SYBUSY=false,SYK=null,SYSTATE='',SYMODE='';
 const syOn=()=>!!(S&&S.sync&&!LOCKED);

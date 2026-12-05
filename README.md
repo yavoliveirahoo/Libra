@@ -16,6 +16,9 @@ Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo
 ## Layout de PC
 Em telas a partir de 1000 px, o Início vira uma grade **Dia | RBC | EQ**, com a barra "+ Novo" no topo, um painel lateral (Plano, Próximos 7 dias, Meta) e o total de cada banco. No celular, o layout continua em cartões.
 
+## Importar extrato do banco
+Em Lançamentos, use *Importar extrato do banco* com o CSV do RBC e/ou do EQ. O app marca como pago o que bate com o previsto (usando valor, data, nome e o que aprendeu antes), junta as transferências entre RBC e EQ, oferece lançar os novos (as transferências internas do EQ entram como poupança) e ajusta o saldo real do EQ pelo saldo do extrato. Linhas já importadas não se repetem.
+
 ## Sincronização (PC e celular)
 Você pode sincronizar opcionalmente pelo seu próprio Supabase:
 1. Rode `supabase.sql` no SQL Editor do projeto.
