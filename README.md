@@ -13,6 +13,9 @@ Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo
 - **Atualizar saldo de hoje:** ajusta a projeção pelo saldo real e marca o que já foi pago.
 - **Previsão:** gráfico de 30, 60 ou 90 dias, simulador "E se…" e meta de sobra.
 
+## Layout de PC
+Em telas a partir de 1000 px, o Início vira uma grade **Dia | RBC | EQ**, com a barra "+ Novo" no topo, um painel lateral (Plano, Próximos 7 dias, Meta) e o total de cada banco. No celular, o layout continua em cartões.
+
 ## Segurança
 - Nenhum dado sai do aparelho. Não há servidor nem chamadas de rede, a não ser a fonte do Google Fonts.
 - Com o **PIN** ativo (mínimo de 4 dígitos), os dados no `localStorage` ficam criptografados com AES-GCM 256 usando uma chave-mestra aleatória. O PIN (PBKDF2-SHA256, 310 mil iterações) e a **digital** (WebAuthn com extensão PRF) só protegem essa chave. O app também bloqueia sozinho.

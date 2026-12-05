@@ -150,6 +150,39 @@ h3{margin:22px 0 6px;font-size:20px}
 .gcfg{font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font:600 13px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:34px}
 .gprev{font-size:12px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:3px}
+.desk{display:none}
+@media(min-width:1000px){
+ main{max-width:1440px}
+ nav{position:fixed;top:6px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);border:0;background:transparent;padding:0;gap:4px;width:auto}
+ nav button{flex:none;flex-direction:row;gap:6px;min-height:40px;padding:6px 14px;font-size:14px}nav button svg{width:20px;height:20px}
+ nav button.on{background:var(--card)}
+ #toast{bottom:24px}
+ #sCal #today,#sCal #cal,#sCal .swhint,#sCal #alerts,#sCal #sum{display:none!important}
+ .desk{display:grid;gap:12px}
+ .dtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:10px;align-items:stretch}
+ .dtop .tl{border-radius:14px;padding:10px 14px;color:#fff}.dtop .tl small{display:block;font-size:12px;opacity:.9}.dtop .tl b{font-size:24px}
+ .dtop .tl.r{background:var(--rbc)}.dtop .tl.e{background:light-dark(#e0a000,#b98400)}
+ .dnew{max-width:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+ .dnew input,.dnew select{width:auto;min-height:38px;padding:6px 10px;font-size:14px}.dnew #nDesc{flex:1 1 200px}.dnew #nVal{width:110px}
+ .dnew .btn{min-height:38px}
+ .dmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
+ .dgrid{display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+ .dgrid .gh:first-child{border-top-left-radius:11px}.dgrid .gh:nth-child(3){border-top-right-radius:11px}
+ .dgrid .gh{position:sticky;top:60px;z-index:2;background:light-dark(#1E5631,#0F2A33);color:#fff;padding:8px 10px;font-weight:700;display:flex;gap:8px;align-items:center}
+ .dgrid .gh small{margin-left:auto;font-weight:400;opacity:.85}
+ .dgrid .gc{padding:6px 10px;border-top:1px solid var(--line);min-height:44px}
+ .dgrid .gc+.gc{border-left:1px solid var(--line)}
+ .dgrid .gd{font-weight:800;font-size:18px;line-height:1.1}.dgrid .gd small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+ .dgrid .gb{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);margin-bottom:2px}.dgrid .gb b{color:var(--ink)}
+ .dgrid .gb b.neg{color:var(--bad)}.dgrid .gb b.low{color:#d96c00}.dgrid .gb .rv,.dgrid .gb .rv b{color:var(--ok)}
+ .dgrid .it2{font-size:13px;padding:2px 0}.dgrid .it2 .ck{width:20px;height:20px;font-size:11px}
+ .dgrid .r-now{background:light-dark(#E3F4E6,#12232A)}.dgrid .r-low{background:light-dark(#FFF4CC,#1A170D)}.dgrid .r-neg{background:light-dark(#FDE3E0,#1D1213)}
+ .dgrid .r-now.gc:first-child,.dgrid .gc.r-now.dday{box-shadow:inset 4px 0 0 var(--ok)}
+ .dgrid .gt{border-top:2px solid var(--ink);font-size:12px;padding:8px 10px;background:var(--card)}.dgrid .gt b{font-size:14px}
+ .dside{display:grid;gap:10px;position:sticky;top:60px}
+ .dside .tbox{margin:0}.dside .pl{font-size:14px}
+ .dside .gbar{height:10px}
+}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -253,6 +286,20 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="seg" style="margin:4px 0 10px"><label><input type="checkbox" id="showAll"> Mostrar dias sem movimento</label><label><input type="checkbox" id="noPrev"> Ocultar prévias</label></div>
   <p class="swhint">Dica: deslize um lançamento para a direita para marcar ✓ pago (ou desmarcar).</p>
   <div id="cal" class="cards"></div>
+  <div id="desk" class="desk">
+    <div class="dtop" id="dTop"></div>
+    <form class="dnew" id="dNew" autocomplete="off">
+      <b>+ Novo</b>
+      <select id="nTipo" aria-label="Tipo"><option value="d">Despesa</option><option value="r">Receita</option></select>
+      <input id="nDesc" maxlength="60" placeholder="Descrição" aria-label="Descrição" required>
+      <input id="nVal" type="number" step="0.01" min="0.01" placeholder="Valor" aria-label="Valor" required>
+      <input id="nDate" type="date" aria-label="Data" required>
+      <select id="nBank" aria-label="Banco"><option value="auto">Banco: Auto</option><option value="rbc">RBC</option><option value="eq">EQ</option></select>
+      <select id="nRec" aria-label="Repetir"><option value="1">Uma vez</option><option value="w">Toda semana</option><option value="q">A cada 2 semanas</option><option value="m">Todo mês</option></select>
+      <button class="btn pri" type="submit">Lançar</button>
+    </form>
+    <div class="dmain"><div class="dgrid" id="dGrid"></div><aside class="dside" id="dSide"></aside></div>
+  </div>
 </section>
 
 <section id="sDes">
@@ -357,7 +404,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v31</p>
+    <p class="note">Versão do app: v32</p>
   </div>
 </section>
 </main>
@@ -488,7 +535,7 @@ function occurs(it,d){
 const addDays=(k,n)=>{const[y,m,d]=parse(k),x=new Date(y,m-1,d+n);return ymd(x.getFullYear(),x.getMonth()+1,x.getDate())};
 function occList(k){const out=[];
   S.items.forEach(i=>{const ov=i.ov||{};
-    if(occurs(i,k)){const o=ov[k];if(!(o&&o.date&&o.date!==k))out.push(o?{...i,...o,date:k,orig:k,ed:true}:{...i,orig:k})}
+    if(occurs(i,k)){const o=ov[k];if(!(o&&o.date&&o.date!==k))out.push(o?{...i,...o,date:k,orig:k,ed:true}:{...i,date:k,orig:k})}
     for(const orig in ov){const o=ov[orig];if(o.date===k&&orig!==k&&occurs(i,orig))out.push({...i,...o,date:k,orig,ed:true})}});
   return out}
 const W=35; // janela (dias) que o planejador olha à frente
@@ -566,6 +613,7 @@ function renderCal(){
     h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje':''}${stt}</span></div>${B.map(blk).join('')}</div>`;
   }
   $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
+  renderDesk(days,alerts,start,end);
 }
 // lançamentos do dia, sem repetir a transferência nas duas contas
 function dayItems(x){const out=[],seen={};B.forEach(b=>x.it[b].forEach(i=>{const key=i.tipo==='t'?'t'+i.id+i.orig:b+i.id+i.orig+out.length;if(seen[key])return;seen[key]=1;out.push({...i,bk:b})}));return out}
@@ -585,6 +633,39 @@ function itemRow(i){
   const pc=isPaid(i)?' pd':(i.orig<TODAY?' od':'');
   if(i.tipo==='t')return `<div class="it t sw${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.from}"></i><span class="ds">⇄ ${nm(i.from)} ➡ ${nm(i.to)} <span class="tag">${i.st==='now'?'feita':'agendada'}</span></span><b>${money(+i.val)}</b></div>`;
   return `<div class="it sw ${i.tipo==='r'?'r':'x'}${pc}" data-id="${i.id}" data-o="${i.orig}"><i class="dot ${i.bk}"></i><span class="ds">${esc(i.desc)}${i.ed?' <span class="tag">editado</span>':''}${i.auto?' <span class="tag">auto</span>':''}</span><b>${i.tipo==='r'?'+':'−'}${money(+i.val).replace('−','')}</b></div>`}
+// ===== Layout de PC: Dia | RBC | EQ
+function renderDesk(days,alerts,start,end){
+  if(!$('desk'))return;const all=$('showAll').checked,dm=k=>k.slice(8)+'/'+k.slice(5,7);
+  const me=TODAY.slice(0,8)+pad(dim(...parse(TODAY).slice(0,2))),eom=days[me]||days[TODAY]||{rbc:0,eq:0};
+  $('dTop').innerHTML=B.map(b=>`<div class="tl ${b==='rbc'?'r':'e'}"><small>${nm(b)} · real agora</small><b>${money(REALNOW[b])}</b><small class="eod">Prévia fim do mês: ${money(eom[b])}</small></div>`).join('')+
+    `<button class="btn" id="goUpd2" type="button">Atualizar saldo de hoje</button>`;
+  let g=`<div class="gh">Dia</div>`+B.map(b=>`<div class="gh"><i class="dot ${b}" style="box-shadow:0 0 0 1.5px #fff"></i>${nm(b)}<small>mín ${money(+S.banks[b].min||0)}</small></div>`).join('');
+  const tot={rbc:{e:0,o:0},eq:{e:0,o:0}};
+  for(let d=1;d<=dim(vy,vm);d++){const k=ymd(vy,vm,d),x=days[k];if(!x||k<S.start)continue;
+    B.forEach(b=>x.it[b].forEach(i=>{if(i.tipo==='a')return;const e=effOf(i);if(e>=0)tot[b].e+=e;else tot[b].o-=e}));
+    const isT=k===TODAY,has=B.some(b=>x.it[b].length);if(!has&&!all&&!isT)continue;
+    const neg=B.some(b=>x[b]<-0.005),low=!neg&&B.some(b=>x[b]<(+S.banks[b].min||0)-0.005),rc=isT?' r-now':neg?' r-neg':low?' r-low':'';
+    const wd=new Date(vy,vm-1,d).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+    g+=`<div class="gc dday${rc}" ${isT?'id="hojeD"':''}><div class="gd">${pad(d)}<small>${wd}${isT?' · hoje':''}${neg?' · negativo':low?' · abaixo mín.':''}</small></div></div>`;
+    B.forEach(b=>{const v=x[b],mn=+S.banks[b].min||0,c=v<0?'neg':v<mn?'low':'';
+      g+=`<div class="gc${rc}"><div class="gb">${isT?`<span class="rv">real <b>${money(REALNOW[b])}</b></span>`:'<span></span>'}<span class="pv2">prévia <b class="${c}">${money(v)}</b></span></div>${x.it[b].map(i=>itemRow2(i,b)).join('')}</div>`})}
+  const last=days[end]||{rbc:0,eq:0};
+  g+=`<div class="gc gt"><b>Total</b></div>`+B.map(b=>`<div class="gc gt">Entradas <b style="color:var(--ok)">${money(tot[b].e)}</b> · Saídas <b style="color:var(--bad)">${money(tot[b].o)}</b><br>Prévia fim do mês <b>${money(last[b])}</b></div>`).join('');
+  $('dGrid').innerHTML=g;
+  // painel lateral: plano, próximos 7 dias, meta
+  const dis=S.dismiss||[],pl=alerts.filter(a=>a.date>=TODAY&&!dis.includes(a.k)).slice(0,6);DPLAN=pl;
+  const plH=pl.length?pl.map((a,ix)=>(a.amt>0?`<div class="pl"><span class="pd8">${dm(a.date)}</span><span class="pt">⚠️ <b>${money(a.amt)}</b> ${nm(a.o)} ➡ ${nm(a.b)}</span><button class="btn" data-dpl="${ix}" type="button">Agendar</button></div>`:'')+
+      (!a.ok?`<div class="pl bad"><span class="pd8">${dm(a.date)}</span><span class="pt">🚫 Faltam <b>${money(Math.round((a.need-a.amt)*100)/100)}</b> no ${nm(a.b)}</span></div>`:'')).join('')
+    :`<div class="pl ok"><span class="pt">✅ Tudo acima do mínimo nos próximos ${W} dias</span></div>`;
+  let up=[];for(let n=0;n<=7;n++){const k=addDays(TODAY,n),y=days[k];if(!y)continue;dayItems(y).forEach(i=>{if(i.tipo!=='a'&&!isPaid(i))up.push({...i,k})})}
+  const G=S.goal,meta=+G.meta||0;let gH='<p class="note" style="margin:0">Sem meta definida. Defina na aba Previsão.</p>';
+  if(meta){const ms=TODAY.slice(0,8)+'01';let done=0;Object.keys(days).forEach(k=>{if(k<ms||k>me||k<S.start)return;B.forEach(b=>days[k].it[b].forEach(i=>{if(isSav(i)&&isPaid(i))done+=+i.val}))});
+    gH=`<div style="display:flex;justify-content:space-between;font-size:14px"><span>Guardado</span><b>${money(done)} de ${money(meta)}</b></div><div class="gbar"><i style="width:${Math.min(100,done/meta*100)}%"></i></div>`}
+  $('dSide').innerHTML=`<div class="tbox"><h4>Plano</h4>${plH}</div>
+    <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.slice(0,10).map(i=>`<div class="nx" data-id="${i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b>${money(+i.val)}</b></div>`).join(''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
+    <div class="tbox"><h4>Meta de poupança</h4>${gH}</div>`;
+}
+let DPLAN=[];
 function renderToday(days,alerts){
   const x=days[TODAY];if(!x||TODAY<S.start){$('today').innerHTML='';return}
   // saldo agora = início do dia + só o que já caiu hoje; o resto ainda vai cair
@@ -757,6 +838,20 @@ function openUpd(){
 const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
 $('showAll').onchange=renderCal;
+$('nDate').value=TODAY;
+$('nTipo').onchange=()=>{const r=$('nTipo').value==='r';$('nBank').options[0].disabled=r;if(r&&$('nBank').value==='auto')$('nBank').value='rbc'};
+$('dNew').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('nVal').value)*100)/100,desc=$('nDesc').value.trim(),date=$('nDate').value;
+  if(!desc||!(val>0)||!date)return toast('Preencha descrição, valor e data');
+  const it={id:newId(),tipo:$('nTipo').value,desc,val,date,bank:$('nBank').value,rec:$('nRec').value},snap=JSON.stringify(S.items);
+  S.items.push(it);save();all();$('nDesc').value='';$('nVal').value='';$('nDesc').focus();
+  toast('Lançado: '+desc+(it.bank==='auto'?' (banco automático)':''),()=>{S.items=JSON.parse(snap)})};
+$('dGrid').onclick=e=>{const x=e.target.closest('[data-id]');if(x&&e.target.closest('[data-pay]'))togglePaid(+x.dataset.id,x.dataset.o,x.dataset.dt)};
+$('dGrid').ondblclick=e=>{const x=e.target.closest('[data-id]');if(x&&!e.target.closest('[data-pay]'))openDlg(+x.dataset.id,x.dataset.o)};
+$('dTop').onclick=e=>{if(e.target.id==='goUpd2')openUpd()};
+$('dSide').onclick=e=>{const b=e.target.closest('[data-dpl]');if(b){const a=DPLAN[+b.dataset.dpl];if(!a)return;
+    const date=a.date<TODAY?TODAY:a.date,t={id:newId(),tipo:'t',from:a.o,to:a.b,val:a.amt,date,rec:'1',st:date===TODAY?'now':'sched',desc:'Transferência'};
+    S.items.push(t);save();all();toast(`Agendada ${date.slice(8)}/${date.slice(5,7)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)});return}
+  const x=e.target.closest('[data-id]');if(x)openDlg(+x.dataset.id,x.dataset.o)};
 try{$('noPrev').checked=localStorage.getItem('libra.noprev')==='1'}catch(e){}
 document.body.classList.toggle('noprev',$('noPrev').checked);
 $('noPrev').onchange=()=>{const on=$('noPrev').checked;document.body.classList.toggle('noprev',on);try{localStorage.setItem('libra.noprev',on?'1':'0')}catch(e){}toast(on?'Prévias ocultas':'Prévias visíveis')};$('uCancel').onclick=closeUpd;
