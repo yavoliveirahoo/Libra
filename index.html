@@ -194,6 +194,10 @@ h3{margin:22px 0 6px;font-size:20px}
 #syQR{background:#fff;padding:8px;border-radius:10px;justify-self:start}#syQR svg{display:block;width:180px;height:180px}
 .bkh{font-weight:800;font-size:15px;padding:14px 0 4px!important;border:0!important}
 .bkr .chk span{flex:1}.bkr .chk b{white-space:nowrap}.bkr .chk small{display:block;margin-top:2px}
+.pfoot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);border-top:1px dashed var(--line);margin-top:4px;padding:4px 0 2px}
+.pfoot b{color:var(--ink);font-weight:700;white-space:nowrap}.pfoot b.neg{color:var(--bad)}.pfoot b.low{color:#d96c00}
+.pfoot.solo{border-top:0;margin-top:0}.bk>.pfoot:nth-child(2){border-top:0;margin-top:0}
+.day.now .pfoot span{color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -433,7 +437,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v37</p>
+    <p class="note">Versão do app: v38</p>
   </div>
 </section>
 </main>
@@ -648,7 +652,7 @@ function renderCal(){
     const neg=B.some(b=>x[b]<-0.005),low=!neg&&B.some(b=>x[b]<(+S.banks[b].min||0)-0.005),stc=neg?' st-neg':low?' st-low':'';
     const stt=neg?'<span class="stag">negativo</span>':low?'<span class="stag">abaixo do mínimo</span>':'';
     const blk=b=>{const v=x[b],mn=+S.banks[b].min||0,c=v<0?'neg':v<mn?'low':'';
-      return `<div class="bk"><div class="bl"><i class="dot ${b}"></i>${nm(b)}<span class="vals">${isT?`<span class="rv">real <b>${money(REALNOW[b])}</b></span>`:''}<span class="pv2">prévia <b class="${c}">${money(v)}</b></span></span></div>${x.it[b].map(i=>itemRow2(i,b)).join('')}</div>`};
+      return `<div class="bk"><div class="bl"><i class="dot ${b}"></i>${nm(b)}<span class="vals">${isT?`<span class="rv">real agora <b>${money(REALNOW[b])}</b></span>`:''}</span></div>${x.it[b].map(i=>itemRow2(i,b)).join('')}<div class="pfoot pv2"><span>${isT?'prévia fim do dia':'prévia'}</span><b class="${c}">${money(v)}</b></div></div>`};
     h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje':''}${stt}</span></div>${B.map(blk).join('')}</div>`;
   }
   $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
@@ -689,7 +693,8 @@ function renderDesk(days,alerts,start,end){
     const wd=new Date(vy,vm-1,d).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
     g+=`<div class="gc dday${rc}" ${isT?'id="hojeD"':''}><div class="gd">${pad(d)}<small>${wd}${isT?' · hoje':''}${neg?' · negativo':low?' · abaixo mín.':''}</small></div></div>`;
     B.forEach(b=>{const v=x[b],mn=+S.banks[b].min||0,c=v<0?'neg':v<mn?'low':'';
-      g+=`<div class="gc${rc}" data-k="${k}" data-b="${b}"><div class="gb">${isT?`<span class="rv">real <b>${money(REALNOW[b])}</b></span>`:'<span></span>'}<span class="pv2">prévia <b class="${c}">${money(v)}</b></span></div>${x.it[b].map(i=>deskRow(i,b)).join('')}</div>`})}
+      const its=x.it[b].map(i=>deskRow(i,b)).join('');
+      g+=`<div class="gc${rc}" data-k="${k}" data-b="${b}">${isT?`<div class="gb"><span class="rv">real agora <b>${money(REALNOW[b])}</b></span></div>`:''}${its}<div class="pfoot pv2${its||isT?'':' solo'}"><span>${isT?'prévia fim do dia':'prévia'}</span><b class="${c}">${money(v)}</b></div></div>`})}
   const last=days[end]||{rbc:0,eq:0};
   g+=`<div class="gc gt"><b>Total</b></div>`+B.map(b=>`<div class="gc gt">Entradas <b style="color:var(--ok)">${money(tot[b].e)}</b> · Saídas <b style="color:var(--bad)">${money(tot[b].o)}</b><br>Prévia fim do mês <b>${money(last[b])}</b></div>`).join('');
   $('dGrid').innerHTML=g;
