@@ -16,6 +16,14 @@ Balanceador de saldo entre duas contas (RBC e EQ Bank). É um app web de arquivo
 ## Layout de PC
 Em telas a partir de 1000 px, o Início vira uma grade **Dia | RBC | EQ**, com a barra "+ Novo" no topo, um painel lateral (Plano, Próximos 7 dias, Meta) e o total de cada banco. No celular, o layout continua em cartões.
 
+## Sincronização (PC e celular)
+Você pode sincronizar opcionalmente pelo seu próprio Supabase:
+1. Rode `supabase.sql` no SQL Editor do projeto.
+2. Vá em Ajustes → Sincronizar → *Criar sincronização*, cole a Project URL, a chave pública (publishable/anon) e uma senha.
+3. No outro aparelho, vá em *Entrar numa sincronização*, cole o código de conexão e use a mesma senha.
+
+Os dados vão criptografados (AES-GCM 256, chave PBKDF2 da senha). O Supabase guarda só o bloco cifrado, e o controle de versão detecta conflitos.
+
 ## Segurança
 - Nenhum dado sai do aparelho. Não há servidor nem chamadas de rede, a não ser a fonte do Google Fonts.
 - Com o **PIN** ativo (mínimo de 4 dígitos), os dados no `localStorage` ficam criptografados com AES-GCM 256 usando uma chave-mestra aleatória. O PIN (PBKDF2-SHA256, 310 mil iterações) e a **digital** (WebAuthn com extensão PRF) só protegem essa chave. O app também bloqueia sozinho.

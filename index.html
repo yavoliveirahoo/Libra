@@ -190,6 +190,8 @@ h3{margin:22px 0 6px;font-size:20px}
  .khint{font-size:12px;color:var(--mute)}
 }
 .khint{display:none}@media(min-width:1000px){.khint{display:block}}
+.sycode{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;user-select:all}
+#syQR{background:#fff;padding:8px;border-radius:10px;justify-self:start}#syQR svg{display:block;width:180px;height:180px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -270,6 +272,7 @@ h3{margin:22px 0 6px;font-size:20px}
 <body>
 <header>
   <div class="hd"><div class="brand"><i></i>Libra</div>
+    <button class="hb" id="syB" type="button" aria-label="Sincronização" hidden><span id="syI" style="font-size:15px;white-space:nowrap">☁️</span></button>
     <button class="hb" id="eyeB" type="button" aria-label="Ocultar valores"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="hb" id="lockB" type="button" aria-label="Bloquear agora" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button></div>
   <nav>
@@ -399,6 +402,8 @@ h3{margin:22px 0 6px;font-size:20px}
     <p class="note" style="margin:0">Automático segue o modo claro/escuro do celular ou PC.</p>
     <h3>Segurança</h3>
     <div class="sec" id="secBox"></div>
+    <h3>Sincronizar PC e celular</h3>
+    <div class="sec" id="syBox"></div>
     <h3>Backup</h3>
     <div class="sec">
       <span>🔐 Cria um <b>arquivo criptografado</b> com todos os seus dados. Você escolhe onde salvar (celular, PC, Drive) e usa o mesmo arquivo para restaurar.</span>
@@ -414,7 +419,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v33</p>
+    <p class="note">Versão do app: v34</p>
   </div>
 </section>
 </main>
@@ -514,6 +519,9 @@ function sanitize(o){
   if(Array.isArray(o.dismiss))out.dismiss=o.dismiss.filter(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}\|(rbc|eq)$/.test(k)).slice(0,3000);
   if(o.goal&&typeof o.goal==='object'){const m=num(o.goal.meta);out.goal={meta:isNaN(m)||m<0?0:r2(m),dest:str(o.goal.dest,30),keys:str(o.goal.keys,80)}}
   if(typeof o.lastBackup==='string'&&!isNaN(Date.parse(o.lastBackup)))out.lastBackup=new Date(o.lastBackup).toISOString();
+  const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
+    &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
+    const v=num(sy.ver);out.sync={url:sy.url,key:sy.key,id:sy.id,kraw:sy.kraw,ver:isNaN(v)||v<0?0:Math.floor(v),dirty:sy.dirty===true,at:typeof sy.at==='string'&&!isNaN(Date.parse(sy.at))?sy.at:null}}
   return out}
 // ===== Criptografia (WebCrypto: PBKDF2-SHA256 + AES-GCM 256)
 const TE=new TextEncoder(),TD=new TextDecoder(),ITER=310000;
@@ -530,7 +538,7 @@ try{RAW=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const blank=()=>({start:TODAY,banks:{rbc:{name:'RBC',saldo:0,min:0},eq:{name:'EQ',saldo:0,min:0}},items:[],dismiss:[],goal:{meta:0,dest:'TFSA',keys:'TFSA, Invest'}});
 if(RAW&&RAW.ct&&((RAW.lock===1&&RAW.salt)||(RAW.lock===2&&RAW.wraps&&RAW.wraps.pin))){LOCKED=true;S=blank()}
 else{try{S=sanitize(RAW)}catch(e){S=sample()}}
-const save=()=>{if(LOCKED)return;
+const save=()=>{if(LOCKED)return;if(!SYAPPLY)markDirty();
   if(!CK){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
   const snap=JSON.parse(JSON.stringify(S)),key=CK,wr=JSON.parse(JSON.stringify(WR));
   WQ=WQ.then(async()=>{const box=await sealJ(snap,key);localStorage.setItem(KEY,JSON.stringify({lock:2,v:2,wraps:wr,...box}))}).catch(()=>toast('Erro ao salvar'))};
@@ -1200,7 +1208,7 @@ $('secBox').onclick=async e=>{const id=e.target.id;
   if(id==='bOff'){const w={...WR};delete w.bio;WR=w;save();await WQ;renderSec();toast('Digital desativada')}};
 let FAIL=0,WAITU=0;
 function showBioBtn(){let r=null;try{r=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('lkBio').hidden=!(r&&r.lock===2&&r.wraps&&r.wraps.bio&&bioOK());return !$('lkBio').hidden}
-function unlocked(d){S=sanitize(d);LOCKED=false;FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast()}
+function unlocked(d){S=sanitize(d);LOCKED=false;SYK=null;setTimeout(()=>{if(syOn())syncNow()},500);FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast()}
 function lockNow(){if(!CK)return;LOCKED=true;S=blank();CK=MKR=WR=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();
   if(showBioBtn())setTimeout(()=>bioUnlock(true),300);else setTimeout(()=>$('lkP').focus(),50)}
 async function bioUnlock(auto){try{const raw=JSON.parse(localStorage.getItem(KEY)),w=raw.wraps.bio;
@@ -1268,6 +1276,117 @@ function applyTheme(){const r=document.documentElement;
 document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':'Tema claro')});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(THEME==='auto')applyTheme()});
 applyTheme();
+// ===== Sincronização via Supabase (dados criptografados de ponta a ponta)
+var SYAPPLY=false,SYT=null,SYBUSY=false,SYK=null,SYSTATE='',SYMODE='';
+const syOn=()=>!!(S&&S.sync&&!LOCKED);
+const normUrl=u=>String(u||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/i,'').replace(/\/+$/,'');
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function syKey(){if(!SYK)SYK=await aesRaw(ub64(S.sync.kraw));return SYK}
+async function syDerive(pw,id){const base=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:TE.encode('libra-sync:'+id),iterations:ITER,hash:'SHA-256'},base,256))}
+async function syRpc(cfg,fn,body){const h={'Content-Type':'application/json',apikey:cfg.key};if(/^eyJ/.test(cfg.key))h.Authorization='Bearer '+cfg.key;
+  let r;try{r=await fetch(cfg.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body),cache:'no-store'})}catch(e){throw new Error('net')}
+  if(!r.ok){let t='';try{t=await r.text()}catch(e){}throw new Error(r.status===404?'nofn':r.status===401||r.status===403?'auth':'http'+r.status+' '+t.slice(0,80))}
+  return r.json()}
+function payload(){const o=JSON.parse(JSON.stringify(S));delete o.sync;return o}
+function setSy(st,msg){SYSTATE=st;const b=$('syB');b.hidden=!syOn();$('syI').textContent={ok:'☁️✓',busy:'⏳',err:'⚠️',conf:'⚠️',off:'📴'}[st]||'☁️';
+  b.title=msg||'';b.setAttribute('aria-label','Sincronização: '+(msg||st));if($('sAju').classList.contains('on'))renderSy()}
+function markDirty(){if(!(S&&S.sync&&!LOCKED))return;S.sync.dirty=true;clearTimeout(SYT);SYT=setTimeout(syncNow,5000);if(SYSTATE!=='conf'&&SYSTATE!=='busy')setSy('busy','Alterações a enviar')}
+async function syApply(remoteData,ver){const box=JSON.parse(remoteData),d=await openJ(box,await syKey()),n=sanitize(d);
+  n.sync={...S.sync,ver,dirty:false,at:new Date().toISOString()};SYAPPLY=true;S=n;save();SYAPPLY=false;all()}
+async function syncNow(force){
+  if(!syOn()||SYBUSY)return;if(window.claude)return setSy('err','A sincronização funciona no app do GitHub');
+  if(!navigator.onLine)return setSy('off','Sem internet: envio pendente');
+  SYBUSY=true;clearTimeout(SYT);setSy('busy','Sincronizando…');const cfg=S.sync;
+  try{
+    const rows=await syRpc(cfg,'libra_get',{p_id:cfg.id}),rem=rows&&rows[0];
+    if(rem&&rem.ver>cfg.ver&&force!=='push'){
+      if(cfg.dirty){SYBUSY=false;return syConflict(rem)}
+      await syApply(rem.data,rem.ver);SYBUSY=false;return setSy('ok','Sincronizado')}
+    if(cfg.dirty||!rem){const box=await sealJ(payload(),await syKey()),base=rem?(force==='push'?rem.ver:cfg.ver):0;
+      const r=await syRpc(cfg,'libra_put',{p_id:cfg.id,p_data:JSON.stringify(box),p_ver:base});
+      if(r<0){const rows2=await syRpc(cfg,'libra_get',{p_id:cfg.id});SYBUSY=false;return syConflict(rows2[0])}
+      SYAPPLY=true;S.sync.ver=r;S.sync.dirty=false;S.sync.at=new Date().toISOString();save();SYAPPLY=false}
+    else{SYAPPLY=true;S.sync.at=new Date().toISOString();save();SYAPPLY=false}
+    setSy('ok','Sincronizado')}
+  catch(e){const m=e.message;setSy('err',m==='net'?'Sem conexão com o Supabase (projeto pausado?)':m==='nofn'?'Funções do Supabase não encontradas: rode o SQL':m==='auth'?'Chave do Supabase recusada':'Erro: '+m)}
+  SYBUSY=false}
+let SYREM=null;
+function syConflict(rem){SYREM=rem;setSy('conf','Conflito: os dois aparelhos mudaram');
+  $('mvT').textContent='Conflito de sincronização';
+  $('mvInfo').textContent='Este aparelho e a nuvem foram alterados ao mesmo tempo. Qual versão manter? Logo depois dá para Desfazer.';
+  $('mvOne').textContent='Manter deste aparelho';$('mvFwd').textContent='Usar da nuvem';SYMODE='conf';$('mv').classList.add('on')}
+const mvOne0=$('mvOne').onclick,mvFwd0=$('mvFwd').onclick;
+function mvReset(){SYMODE='';$('mvOne').textContent='Só este';$('mvFwd').textContent='Este e os próximos';$('mv').classList.remove('on')}
+$('mvOne').onclick=()=>{if(SYMODE!=='conf')return mvOne0();mvReset();syncNow('push')};
+$('mvFwd').onclick=async()=>{if(SYMODE!=='conf')return mvFwd0();mvReset();const old=JSON.stringify(S);
+  try{await syApply(SYREM.data,SYREM.ver);setSy('ok','Sincronizado');toast('Dados da nuvem aplicados',()=>{S=JSON.parse(old)})}catch(e){setSy('err','Não deu para abrir os dados da nuvem')}};
+$('mvNo').addEventListener('click',()=>{if(SYMODE==='conf'){mvReset();setSy('conf','Conflito pendente')}});
+// --- tela de configuração
+function connCode(c){return 'LIBRA1.'+btoa(JSON.stringify({u:c.url,k:c.key,i:c.id}))}
+function parseCode(t){try{const m=String(t).trim().match(/^LIBRA1\.([A-Za-z0-9+/=]+)$/);if(!m)return null;const o=JSON.parse(atob(m[1]));
+  if(typeof o.u!=='string'||typeof o.k!=='string'||!/^[0-9a-f]{64}$/.test(o.i))return null;
+  const url=normUrl(o.u),key=o.k.trim();if(!/^https:\/\/[a-z0-9.-]+$/i.test(url)||!/^[\w.-]{20,600}$/.test(key))return null;return{url,key,id:o.i}}catch(e){return null}}
+let SYFORM='';
+function renderSy(){const c=S&&S.sync,dt=x=>x?new Date(x).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'nunca';
+  if(window.claude){$('syBox').innerHTML='<span>A sincronização funciona no app aberto pelo GitHub (<b>yavoliveirahoo.github.io/Libra</b>), não dentro do Claude.</span>';return}
+  if(c){$('syBox').innerHTML=`<span>☁️ <b>Sincronização ativa.</b> ${{ok:'Tudo sincronizado.',busy:'Enviando…',err:'Problema: ',conf:'Conflito pendente.',off:'Sem internet.'}[SYSTATE]||''}${SYSTATE==='err'?esc($('syB').title):''}</span>
+      <span class="note" style="margin:0">Última sincronização: ${dt(c.at)} · versão ${c.ver}</span>
+      <div class="row"><button class="btn pri" id="syNow" type="button">Sincronizar agora</button><button class="btn" id="syShow" type="button">${SYFORM==='show'?'Esconder código':'Conectar outro aparelho'}</button></div>
+      ${SYFORM==='show'?`<span class="note" style="margin:0">No outro aparelho: Ajustes → Sincronizar → <b>Entrar numa sincronização</b>, cole este código e use a mesma senha.</span>
+        <div class="sycode" id="syCode">${esc(connCode(c))}</div><button class="btn" id="syCopy" type="button">Copiar código</button><div id="syQR"></div>`:''}
+      <button class="btn" id="syOff" type="button" style="color:var(--bad)">Desligar sincronização neste aparelho</button>`;
+    if(SYFORM==='show')drawQR(connCode(c));return}
+  if(SYFORM==='new'){$('syBox').innerHTML=`<b>Criar sincronização (primeiro aparelho)</b>
+      <label>Project URL do Supabase<input id="syU" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+      <label>Chave pública (publishable ou anon)<input id="syKk" placeholder="sb_publishable_… ou eyJ…" autocomplete="off"></label>
+      <label>Senha de sincronização (mín. 8)<input id="syP1" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label>Repita a senha<input id="syP2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <span class="note" style="margin:0">Anote a senha: sem ela os dados da nuvem não abrem. Nunca use a chave secret/service_role.</span>
+      <div class="row"><button class="btn pri" id="syCreate" type="button">Criar e enviar</button><button class="btn" id="syBack" type="button">Voltar</button></div>`;return}
+  if(SYFORM==='join'){$('syBox').innerHTML=`<b>Entrar numa sincronização</b>
+      <label>Código de conexão (do outro aparelho)<textarea id="syC" rows="3" placeholder="LIBRA1.…"></textarea></label>
+      <label>Senha de sincronização<input id="syPj" type="password" maxlength="64" autocomplete="current-password"></label>
+      <span class="note" style="margin:0">Os dados da nuvem vão substituir os deste aparelho (dá para desfazer logo depois).</span>
+      <div class="row"><button class="btn pri" id="syJoin" type="button">Entrar e baixar</button><button class="btn" id="syBack" type="button">Voltar</button></div>`;return}
+  $('syBox').innerHTML=`<span>Use os mesmos dados no PC e no celular. Tudo vai criptografado para o seu Supabase.</span>
+    <div class="row"><button class="btn pri" id="syGoNew" type="button">Criar sincronização</button><button class="btn" id="syGoJoin" type="button">Entrar numa sincronização</button></div>`}
+let QRLIB=null;
+function drawQR(text){const go=()=>{const el=$('syQR');if(!el)return;try{const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.hidden=true}};
+  if(window.qrcode)return go();if(!QRLIB){QRLIB=document.createElement('script');QRLIB.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';QRLIB.onload=go;QRLIB.onerror=()=>{const el=$('syQR');if(el)el.hidden=true};document.head.appendChild(QRLIB)}}
+$('syBox').onclick=async e=>{const id=e.target.id;
+  if(id==='syGoNew'){SYFORM='new';return renderSy()}
+  if(id==='syGoJoin'){SYFORM='join';return renderSy()}
+  if(id==='syBack'){SYFORM='';return renderSy()}
+  if(id==='syShow'){SYFORM=SYFORM==='show'?'':'show';return renderSy()}
+  if(id==='syCopy'){try{await navigator.clipboard.writeText(connCode(S.sync));toast('Código copiado')}catch(err){toast('Selecione o código e copie')}return}
+  if(id==='syNow')return syncNow();
+  if(id==='syOff'){const old=S.sync;delete S.sync;SYK=null;SYAPPLY=true;save();SYAPPLY=false;SYFORM='';setSy('');renderSy();toast('Sincronização desligada neste aparelho',()=>{S.sync=old});return}
+  if(id==='syCreate'){const url=normUrl($('syU').value),key=$('syKk').value.trim(),p1=$('syP1').value,p2=$('syP2').value;
+    if(!/^https:\/\/[a-z0-9.-]+$/i.test(url))return toast('URL inválida: deve começar com https://');
+    if(!/^[\w.-]{20,600}$/.test(key))return toast('Chave inválida');if(/secret|service_role/i.test(key))return toast('Não use a chave secret!');
+    if(p1.length<8)return toast('Senha: pelo menos 8 caracteres');if(p1!==p2)return toast('As senhas não conferem');
+    e.target.disabled=true;e.target.textContent='Criando…';
+    try{const sid=hex(rnd(32)),raw=await syDerive(p1,sid);await syRpc({url,key},'libra_get',{p_id:sid});
+      SYK=null;S.sync={url,key,id:sid,kraw:b64(raw),ver:0,dirty:true,at:null};SYAPPLY=true;save();SYAPPLY=false;SYFORM='show';await syncNow();renderSy();toast('Sincronização criada')}
+    catch(err){e.target.disabled=false;e.target.textContent='Criar e enviar';toast(err.message==='nofn'?'Rode o SQL no Supabase primeiro':err.message==='auth'?'Chave recusada pelo Supabase':err.message==='net'?'Não conectou: confira a URL':'Erro: '+err.message)}
+    return}
+  if(id==='syJoin'){const c=parseCode($('syC').value),pw=$('syPj').value;if(!c)return toast('Código de conexão inválido');if(!pw)return toast('Digite a senha');
+    e.target.disabled=true;e.target.textContent='Baixando…';
+    try{const rows=await syRpc(c,'libra_get',{p_id:c.id}),rem=rows&&rows[0];if(!rem)throw new Error('vazio');
+      const raw=await syDerive(pw,c.id),k=await aesRaw(raw);let d;try{d=await openJ(JSON.parse(rem.data),k)}catch(x){throw new Error('senha')}
+      const n=sanitize(d),old=JSON.stringify(S);
+      n.sync={url:c.url,key:c.key,id:c.id,kraw:b64(raw),ver:rem.ver,dirty:false,at:new Date().toISOString()};SYK=k;
+      SYAPPLY=true;S=n;save();SYAPPLY=false;SYFORM='';all();setSy('ok','Sincronizado');renderSy();
+      toast('Dados da nuvem carregados',()=>{S=JSON.parse(old);SYK=null})}
+    catch(err){e.target.disabled=false;e.target.textContent='Entrar e baixar';
+      toast(err.message==='vazio'?'Nada encontrado na nuvem com esse código':err.message==='senha'?'Senha errada':err.message==='net'?'Não conectou ao Supabase':'Erro: '+err.message)}}};
+$('syB').onclick=()=>syncNow();
+window.addEventListener('online',()=>{if(syOn())syncNow()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syOn())syncNow()});
+$('tAju').addEventListener('click',renderSy);
+if(syOn()){setSy('ok','');setTimeout(()=>syncNow(),800)}
+
 renderSec();
 if(LOCKED){$('lock').hidden=false;if(showBioBtn())setTimeout(()=>bioUnlock(true),400);else setTimeout(()=>$('lkP').focus(),50)}
 showLast();
