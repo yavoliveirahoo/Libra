@@ -433,7 +433,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v36</p>
+    <p class="note">Versão do app: v37</p>
   </div>
 </section>
 </main>
@@ -741,7 +741,7 @@ function bankSel(sel,tipo,prefix){const cur=sel.value,o=b=>b==='rbc'?'eq':'rbc';
   const opts=tipo==='t'?B.map(b=>[b,`${nm(b)} ➡ ${nm(o(b))}`]):(tipo==='d'?[['auto',(prefix||'')+'Automático']]:[]).concat(B.map(b=>[b,(prefix||'')+nm(b)]));
   sel.innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');sel.value=opts.some(([v])=>v===cur)?cur:opts[0][0]}
 const otherB=b=>b==='rbc'?'eq':'rbc';
-function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;bankSel($('fBank'),t);$('fDesc').required=t!=='t';$('fDesc').placeholder=t==='t'?'Transferência (opcional)':'Cartão Walmart';
+function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;bankSel($('fBank'),t);const fd=$('fDesc');fd.required=t!=='t';fd.readOnly=t==='t';if(t==='t'){if(!editId)fd.value='Transfer Manual'}else if(fd.value==='Transfer Manual')fd.value='';fd.placeholder='Cartão Walmart';
   $('fBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco';
   $('fHint').textContent=t==='r'?'Receita entra sempre no banco escolhido.':t==='t'?'Transferência entre seus bancos. Fica agendada até você marcar como paga.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
 
@@ -771,7 +771,7 @@ document.querySelectorAll('[name=tipo]').forEach(r=>r.onchange=syncTipo);
 
 $('f').onsubmit=e=>{e.preventDefault();
   const tp=document.querySelector('[name=tipo]:checked').value;
-  const it={id:editId||newId(),tipo:tp,desc:$('fDesc').value.trim()||(tp==='t'?'Transferência':''),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,rec:$('fRec').value};
+  const it={id:editId||newId(),tipo:tp,desc:tp==='t'?(editId?((S.items.find(i=>i.id===editId)||{}).tipo==='t'?S.items.find(i=>i.id===editId).desc:'Transfer Manual'):'Transfer Manual'):$('fDesc').value.trim(),val:Math.round(parseFloat($('fVal').value)*100)/100,date:$('fDate').value,rec:$('fRec').value};
   if(tp==='t'){it.from=$('fBank').value;it.to=otherB(it.from);it.st='sched'}else it.bank=$('fBank').value;
   if(!it.desc||!(it.val>0)||!it.date)return;
   if(editId&&tp!=='t'){const o=S.items.find(i=>i.id===editId);if(o&&o.tipo==='t'){delete o.from;delete o.to;delete o.st}}
@@ -888,13 +888,13 @@ const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
 $('showAll').onchange=renderCal;
 $('nDate').value=TODAY;
-$('nTipo').onchange=()=>{$('nDesc').required=$('nTipo').value!=='t';bankSel($('nBank'),$('nTipo').value,$('nTipo').value==='t'?'':'Banco: ');$('nDesc').placeholder=$('nTipo').value==='t'?'Descrição (opcional)':'Descrição'};
+$('nTipo').onchange=()=>{const t=$('nTipo').value,nd=$('nDesc');nd.required=t!=='t';nd.readOnly=t==='t';if(t==='t')nd.value='Transfer Manual';else if(nd.value==='Transfer Manual')nd.value='';bankSel($('nBank'),$('nTipo').value,$('nTipo').value==='t'?'':'Banco: ');};
 $('dNew').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('nVal').value)*100)/100,desc=$('nDesc').value.trim(),date=$('nDate').value;
-  const tp=$('nTipo').value,d2=desc||(tp==='t'?'Transferência':'');
+  const tp=$('nTipo').value,d2=tp==='t'?'Transfer Manual':desc;
   if(!d2||!(val>0)||!date)return toast('Preencha descrição, valor e data');
   const it={id:newId(),tipo:tp,desc:d2,val,date,rec:$('nRec').value},snap=JSON.stringify(S.items);
   if(tp==='t'){it.from=$('nBank').value;it.to=otherB(it.from);it.st='sched'}else it.bank=$('nBank').value;
-  S.items.push(it);save();all();$('nDesc').value='';$('nVal').value='';$('nDesc').focus();
+  S.items.push(it);save();all();if(tp!=='t')$('nDesc').value='';$('nVal').value='';(tp==='t'?$('nVal'):$('nDesc')).focus();
   toast('Lançado: '+(tp==='t'?`${nm(it.from)} ➡ ${nm(it.to)} ${money(val)}`:d2)+(it.bank==='auto'?' (banco automático)':''),()=>{S.items=JSON.parse(snap)})};
 $('dGrid').onclick=e=>{const x=e.target.closest('[data-id]');if(x&&e.target.closest('[data-pay]'))togglePaid(+x.dataset.id,x.dataset.o,x.dataset.dt)};
 $('dGrid').ondblclick=e=>{const x=e.target.closest('[data-id]');if(x&&!e.target.closest('[data-pay]'))openDlg(+x.dataset.id,x.dataset.o)};
@@ -1108,14 +1108,14 @@ $('pAl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=
   S.items.push(t);save();all();toast(`Agendada ${dm2(date)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)})};
 const dm2=k=>k.slice(8)+'/'+k.slice(5,7);
 $('pRange').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;PR=+b.dataset.r;document.querySelectorAll('#pRange .btn').forEach(x=>x.classList.toggle('on',x===b));renderPrev()};
-const syncSt=()=>{const t=document.querySelector('[name=st]:checked').value;bankSel($('sBank'),t);$('sBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco'};
+const syncSt=()=>{const t=document.querySelector('[name=st]:checked').value;bankSel($('sBank'),t);const sd=$('sDesc');sd.readOnly=t==='t';if(t==='t')sd.value='Transfer Manual';else if(sd.value==='Transfer Manual')sd.value='';$('sBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco'};
 document.querySelectorAll('[name=st]').forEach(r=>r.onchange=syncSt);
 $('sDate').value=TODAY;
 $('sf').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('sVal').value)*100)/100,date=$('sDate').value;if(!(val>0)||!date)return;
   const tipo=document.querySelector('[name=st]:checked').value;
-  const si={id:-(SIM.length+1),tipo,desc:$('sDesc').value.trim()||(tipo==='d'?'Despesa simulada':tipo==='r'?'Receita simulada':'Transferência simulada'),val,date,rec:$('sRec').value};
+  const si={id:-(SIM.length+1),tipo,desc:tipo==='t'?'Transfer Manual':($('sDesc').value.trim()||(tipo==='d'?'Despesa simulada':'Receita simulada')),val,date,rec:$('sRec').value};
   if(tipo==='t'){si.from=$('sBank').value;si.to=otherB(si.from);si.st='sched'}else si.bank=$('sBank').value;SIM.push(si);
-  $('sVal').value='';$('sDesc').value='';renderPrev();$('pFig').scrollIntoView({behavior:'smooth',block:'center'})};
+  $('sVal').value='';if(tipo!=='t')$('sDesc').value='';renderPrev();$('pFig').scrollIntoView({behavior:'smooth',block:'center'})};
 $('sList').onclick=e=>{const x=e.target.closest('[data-sx]');if(x){SIM.splice(+x.dataset.sx,1);renderPrev()}};
 $('sClear').onclick=()=>{SIM=[];renderPrev()};
 $('sSave').onclick=()=>{const snap=JSON.stringify(S.items),n=SIM.length;SIM.forEach(i=>S.items.push({...i,id:newId()}));SIM=[];save();all();toast(n+' lançamento(s) salvo(s)',()=>{S.items=JSON.parse(snap)})};
