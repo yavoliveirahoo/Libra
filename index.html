@@ -78,8 +78,8 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 h3{margin:22px 0 6px;font-size:20px}
 .bank{border-left:5px solid var(--rbc);padding-left:12px;display:grid;gap:10px}.bank.eq{border-color:var(--eq)}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
-#dlg,#upd{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
-#dlg.on,#upd.on{display:flex}#dlg .box,#upd .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dlg,#upd,#gEd{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+#dlg.on,#upd.on,#gEd.on{display:flex}#dlg .box,#upd .box,#gEd .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
 #dlg h3,#upd h3{margin:0}.box .acts{margin-top:2px}.box .acts .btn{flex:1 1 45%}
 .it.pd{opacity:.55}.it.pd .ds::before{content:'✓ ';color:var(--ok);font-weight:800}
 .it.od{background:light-dark(#fff4cc,#3a2f00)}.it.od .ds::before{content:'? ';color:#b07800;font-weight:800}
@@ -137,6 +137,19 @@ h3{margin:22px 0 6px;font-size:20px}
 .od2{background:light-dark(#fff4cc,#3a2f00)}
 .day.now .bl .vals .rv,.day.now .bl .vals .rv b{color:var(--ok)}
 .noprev .pv2,.noprev .tbal .eod{display:none!important}
+.gcard{display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.ghd{display:flex;align-items:center;gap:8px}.ghd b{flex:1;font-size:16px}
+.gbig{font-size:28px;font-weight:800;line-height:1.1}.gbig small{font-size:15px;font-weight:400;color:var(--mute)}
+.gbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.gbar i{display:block;height:100%;background:var(--ok)}
+.gsafe{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.gsafe .t{font-size:14px;font-weight:700}.gsafe .bk2{display:flex;align-items:center;gap:8px;font-size:15px}.gsafe .bk2 b{margin-left:auto}
+.ggo{width:100%;min-height:50px;font-size:16px;background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+.gli{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}.gli:first-of-type{border-top:0}
+.gli .d{flex:1}.gli small{display:block;font-size:12px;color:var(--mute)}.gli b{white-space:nowrap}.gli.pv b{color:var(--mute)}
+.gli .ck{width:20px;height:20px;cursor:default}
+.gcfg{font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font:600 13px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:34px}
+.gprev{font-size:12px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:3px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -302,17 +315,8 @@ h3{margin:22px 0 6px;font-size:20px}
   <ul class="list" id="sList" style="margin-top:8px"></ul>
   <div class="row" id="sActs" hidden><button class="btn pri" id="sSave" type="button">Salvar como lançamento(s)</button><button class="btn" id="sClear" type="button">Limpar simulação</button></div>
 
-  <h3>Meta de sobra</h3>
-  <div class="panel">
-    <div class="row"><label>Meta por mês (CA$)<input id="gMeta" type="number" step="1" min="0" inputmode="decimal"></label>
-    <label>Destino<input id="gDest" maxlength="30" placeholder="TFSA"></label></div>
-    <label>Contar como poupança os lançamentos com estas palavras<input id="gKeys" maxlength="80" placeholder="TFSA, Invest"></label>
-    <div id="gProg"></div>
-    <div id="gTip" class="note" style="font-size:14px;color:var(--ink)"></div>
-    <div class="row" id="gForm"><label>Valor<input id="gVal" type="number" step="0.01" min="0.01" inputmode="decimal"></label>
-    <label>Sai do<select id="gBank"><option value="rbc">RBC</option><option value="eq">EQ</option></select></label></div>
-    <button class="btn pri" id="gGo" type="button">Registrar que guardei hoje</button>
-  </div>
+  <h3>Meta de poupança</h3>
+  <div id="goalCard" class="gcard"></div>
 </section>
 
 <section id="sAju">
@@ -353,7 +357,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v30</p>
+    <p class="note">Versão do app: v31</p>
   </div>
 </section>
 </main>
@@ -382,6 +386,18 @@ h3{margin:22px 0 6px;font-size:20px}
   <p class="note" style="margin:0">Esqueceu o PIN? Os dados só voltam por um backup em arquivo.</p>
   <button class="btn" type="button" id="lkReset" style="font-size:12px">Apagar dados deste aparelho e começar de novo</button>
 </form></div>
+<div id="gEd" role="dialog" aria-modal="true" aria-labelledby="geT"><div class="box">
+  <h3 id="geT">Editar meta</h3>
+  <label>Quanto quer guardar por mês? (CA$)<input id="geMeta" type="number" step="1" min="0" inputmode="decimal" placeholder="1000"></label>
+  <label>Para onde vai o dinheiro? <span class="note" style="font-weight:400">(só um nome, não muda a conta)</span><input id="geDest" maxlength="30" placeholder="TFSA"></label>
+  <div style="display:grid;gap:6px"><b style="font-size:14px">O que conta como poupança</b>
+    <span class="note" style="margin:0">Despesas com estas palavras no nome entram na meta.</span>
+    <div class="chips" id="geChips"></div>
+    <div class="row"><input id="geNew" maxlength="20" placeholder="Nova palavra (ex.: RRSP)"><button class="btn" id="geAdd" type="button">+ adicionar</button></div>
+    <div class="gprev" id="gePrev"></div></div>
+  <div class="row"><button class="btn pri" id="geSave" type="button">Salvar</button><button class="btn" id="geCancel" type="button">Cancelar</button></div>
+  <button class="btn" id="geDel" type="button" style="color:var(--bad);border-color:transparent">Remover meta</button>
+</div></div>
 <div id="toast"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -840,7 +856,7 @@ function lowOf(arr,b){let m=null;arr.forEach(p=>{if(!m||p[b]<m.v)m={v:p[b],k:p.k
 function renderPrev(){
   const from=TODAY<S.start?S.start:TODAY,end=addDays(from,Math.max(PR,40));
   $('lgR').textContent=S.banks.rbc.name;$('lgE').textContent=S.banks.eq.name;
-  [1,2].forEach(n=>{$('sBank').options[n].textContent=S.banks[B[n-1]].name;$('gBank').options[n-1].textContent=S.banks[B[n-1]].name});
+  [1,2].forEach(n=>{$('sBank').options[n].textContent=S.banks[B[n-1]].name});
   const b0=simulate(end),base=series(b0.days,from,PR);
   let cur=base,sim=null;
   if(SIM.length){sim=simWith(SIM,end);cur=series(sim.days,from,PR)}
@@ -859,24 +875,57 @@ function renderPrev(){
   $('sActs').hidden=!SIM.length;
   renderGoal(b0.days);
 }
+const gKeys=()=>(S.goal.keys||'').split(',').map(x=>x.trim()).filter(Boolean);
+const isSav=i=>i.tipo==='d'&&(i.sav||gKeys().some(w=>(i.desc||'').toLowerCase().includes(w.toLowerCase())));
+let GSUG=null,GOTHER=false;
 function renderGoal(days){
-  const G=S.goal;$('gMeta').value=G.meta||'';$('gDest').value=G.dest||'';$('gKeys').value=G.keys||'';
-  const keys=(G.keys||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const G=S.goal,meta=+G.meta||0,dest=G.dest||'';
+  if(!meta){$('goalCard').innerHTML=`<div class="ghd"><b>Meta de poupança</b></div><p class="note" style="margin:0;font-size:14px">Defina quanto quer guardar por mês. O Libra mostra quanto você pode guardar sem apertar os bancos.</p><button class="btn pri" id="gEdit" type="button">Definir meta</button>`;return}
   const ms=TODAY.slice(0,8)+'01',me=TODAY.slice(0,8)+pad(dim(...parse(TODAY).slice(0,2)));
-  let done=0;Object.keys(days).forEach(k=>{if(k<ms||k>me)return;B.forEach(b=>days[k].it[b].forEach(i=>{if(i.tipo!=='d')return;const d=(i.desc||'').toLowerCase();if(i.sav||keys.some(w=>d.includes(w)))done+=+i.val}))});
-  const meta=+G.meta||0,rest=Math.max(0,meta-done),pct=meta?Math.min(100,done/meta*100):0;
-  $('gProg').innerHTML=meta?`<div style="display:flex;justify-content:space-between;font-size:14px"><span>Guardado este mês${G.dest?' → '+esc(G.dest):''}</span><b>${money(done)} de ${money(meta)}</b></div><div class="bar"><i style="width:${pct}%"></i></div>`:`<p class="note">Defina uma meta mensal para acompanhar.</p>`;
+  const list=[];Object.keys(days).sort().forEach(k=>{if(k<ms||k>me||k<S.start)return;B.forEach(b=>days[k].it[b].forEach(i=>{if(isSav(i))list.push({i,k,b,paid:isPaid(i)})}))});
+  const done=list.filter(x=>x.paid).reduce((a,x)=>a+(+x.i.val),0),rest=Math.max(0,meta-done),pct=Math.min(100,done/meta*100);
   const fol={};B.forEach(b=>{let m=Infinity;for(let n=0;n<=W;n++){const x=days[addDays(TODAY,n)];if(x&&x[b]<m)m=x[b]}fol[b]=m===Infinity?0:Math.max(0,Math.floor((m-(+S.banks[b].min||0))*100)/100)});
-  const best=fol.rbc>=fol.eq?'rbc':'eq',tot=fol.rbc+fol.eq;
-  let msg;
-  if(meta&&rest<=0)msg=`✓ Meta do mês atingida.`+(tot>0?` Ainda dá para guardar até ${money(tot)} sem apertar.`:'');
-  else if(tot<=0)msg=`Agora não há folga: guardar hoje deixaria algum banco abaixo do mínimo nos próximos ${W} dias.`;
-  else{const sug=meta?Math.min(rest,fol[best]):fol[best];
-    msg=`Pode guardar até <b>${money(fol.rbc)}</b> do ${nm('rbc')} e <b>${money(fol.eq)}</b> do ${nm('eq')} hoje sem ficar abaixo do mínimo nos próximos ${W} dias.`+(meta?` Sugestão: <b>${money(sug)}</b> do ${nm(best)}.`:'');
-    if(!$('gVal').value||$('gVal').dataset.auto){$('gVal').value=sug>0?sug:'';$('gVal').dataset.auto=1;$('gBank').value=best}}
-  if((meta&&rest<=0||tot<=0)&&$('gVal').dataset.auto)$('gVal').value='';
-  $('gTip').innerHTML=msg;
+  const plan=list.filter(x=>!x.paid).reduce((a,x)=>a+(+x.i.val),0),need=Math.max(0,rest-plan);
+  const best=fol.rbc>=fol.eq?'rbc':'eq',sug=Math.floor(Math.min(need,fol[best])*100)/100;GSUG=sug>0?{v:sug,b:best}:null;
+  const mon=new Date(...parse(TODAY).slice(0,2).map((v,j)=>j?v-1:v),1).toLocaleDateString('pt-BR',{month:'long'});
+  const dm=k=>k.slice(8)+'/'+k.slice(5,7);
+  $('goalCard').innerHTML=`<div class="ghd"><b>Meta de poupança · ${mon}</b><button class="btn" id="gEdit" type="button" style="min-height:36px;padding:4px 10px;font-size:13px">Editar meta</button></div>
+    <div><div class="gbig">${money(done)} <small>de ${money(meta)}</small></div><div class="note" style="margin:2px 0 0;font-size:13px">guardado${dest?' em '+esc(dest):''} este mês (só o que já foi pago ✓)</div></div>
+    <div class="gbar"><i style="width:${pct}%"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:14px">${rest>0?`<span>Faltam <b>${money(rest)}</b>${plan>0?` · <span class="note" style="margin:0">${money(Math.min(plan,rest))} já previstos</span>`:''}</span>`:'<span><b>✓ Meta batida!</b></span>'}<span class="note" style="margin:0">${Math.round(pct)}%</span></div>
+    <div class="gsafe"><div class="t">Hoje você pode guardar com segurança</div>
+      ${B.map(b=>`<div class="bk2"><i class="dot ${b}"></i>${nm(b)}<b>${fol[b]>0?'até '+money(fol[b]):'nada agora'}</b></div>`).join('')}
+      <div class="note" style="margin:0">Sem deixar nenhum banco abaixo do mínimo nos próximos ${W} dias.</div></div>
+    ${rest>0&&need<=0?`<p class="note" style="margin:0;font-size:14px">✓ Os lançamentos previstos já completam a meta. Só marque como pagos quando caírem.</p>`:''}
+    ${GSUG&&need>0?`<button class="btn pri ggo" id="gGo" type="button">Guardar ${money(sug)} do ${nm(best)} agora</button>`:''}
+    <button class="btn" id="gOther" type="button">${GOTHER?'Fechar':'Outro valor ou banco'}</button>
+    <div id="gForm" ${GOTHER?'':'hidden'} style="display:grid;gap:8px"><div class="row"><label>Valor<input id="gVal" type="number" step="0.01" min="0.01" inputmode="decimal"></label>
+      <label>Sai do<select id="gBank">${B.map(b=>`<option value="${b}" ${b===best?'selected':''}>${nm(b)}</option>`).join('')}</select></label></div>
+      <button class="btn pri" id="gGo2" type="button">Guardar agora</button></div>
+    <div><b style="font-size:14px">Este mês</b>${list.length?list.map(x=>`<div class="gli${x.paid?'':' pv'}"><span class="ck${x.paid?' ok':''}">${x.paid?'✓':''}</span><span class="d">${esc(x.i.desc)}<small>${dm(x.k)} · ${x.paid?nm(x.b):'previsto'}</small></span><b>${money(+x.i.val)}</b></div>`).join(''):'<p class="note" style="margin:4px 0 0">Nada guardado ainda este mês.</p>'}</div>
+    <div class="gcfg">Conta como poupança: lançamentos com ${gKeys().length?gKeys().map(w=>'<b>'+esc(w)+'</b>').join(' ou '):'nenhuma palavra'} no nome · use Editar meta para mudar</div>`;
 }
+function saveNow(val,b){if(!(val>0))return toast('Digite o valor');const G=S.goal,snap=JSON.stringify(S.items);
+  S.items.push({id:newId(),tipo:'d',desc:'Poupança'+(G.dest?' → '+G.dest:''),val:Math.round(val*100)/100,date:TODAY,bank:b,rec:'1',sav:true,paid:[TODAY]});
+  GOTHER=false;save();all();renderPrev();toast('Guardado: '+money(val)+' do '+S.banks[b].name,()=>{S.items=JSON.parse(snap)})}
+let GEK=[];
+function geRender(){$('geChips').innerHTML=GEK.map((w,ix)=>`<button class="chip" type="button" data-rk="${ix}">${esc(w)} ✕</button>`).join('')||'<span class="note">Nenhuma palavra</span>';
+  const hit=[],seen={};S.items.forEach(i=>{if(i.tipo!=='d')return;const d=(i.desc||'').toLowerCase();if(!(i.sav||GEK.some(w=>d.includes(w.toLowerCase()))))return;const k=d+'|'+i.rec;if(seen[k])return;seen[k]=1;hit.push(i)});
+  $('gePrev').innerHTML='<span>Hoje isso pega:</span>'+(hit.length?hit.slice(0,8).map(i=>`<span>✓ ${esc(i.desc)} · ${RECL[i.rec]||'uma vez'}</span>`).join('')+(hit.length>8?`<span>+${hit.length-8} outros</span>`:''):'<span>nenhum lançamento</span>')}
+function openGE(){const G=S.goal;$('geMeta').value=G.meta||'';$('geDest').value=G.dest||'';GEK=gKeys();geRender();$('gEd').classList.add('on')}
+$('goalCard').onclick=e=>{const id=e.target.id;
+  if(id==='gEdit')return openGE();
+  if(id==='gGo'&&GSUG)return saveNow(GSUG.v,GSUG.b);
+  if(id==='gOther'){GOTHER=!GOTHER;renderPrev();if(GOTHER)setTimeout(()=>$('gVal').focus(),50);return}
+  if(id==='gGo2')return saveNow(parseFloat($('gVal').value),$('gBank').value)};
+$('geAdd').onclick=()=>{const w=$('geNew').value.trim().replace(/,/g,'');if(!w)return;if(!GEK.some(x=>x.toLowerCase()===w.toLowerCase()))GEK.push(w);$('geNew').value='';geRender()};
+$('geNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('geAdd').click()}};
+$('geChips').onclick=e=>{const c=e.target.closest('[data-rk]');if(c){GEK.splice(+c.dataset.rk,1);geRender()}};
+$('geCancel').onclick=()=>$('gEd').classList.remove('on');
+$('gEd').onclick=e=>{if(e.target.id==='gEd')$('gEd').classList.remove('on')};
+$('geSave').onclick=()=>{const m=parseFloat($('geMeta').value);if(!(m>0))return toast('Digite quanto quer guardar por mês');
+  S.goal={meta:Math.round(m*100)/100,dest:$('geDest').value.trim().slice(0,30),keys:GEK.join(', ').slice(0,80)};save();$('gEd').classList.remove('on');renderPrev();toast('Meta salva')};
+$('geDel').onclick=()=>{const old={...S.goal};S.goal={meta:0,dest:old.dest,keys:old.keys};save();$('gEd').classList.remove('on');renderPrev();toast('Meta removida',()=>{S.goal=old})};
 $('pAl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=PLAN[+b.dataset.pl];if(!a)return;
   const date=a.date<TODAY?TODAY:a.date,t={id:newId(),tipo:'t',from:a.o,to:a.b,val:a.amt,date,rec:'1',st:date===TODAY?'now':'sched',desc:'Transferência'};
   S.items.push(t);save();all();toast(`Agendada ${dm2(date)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)})};
@@ -891,11 +940,6 @@ $('sf').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('sVal'
 $('sList').onclick=e=>{const x=e.target.closest('[data-sx]');if(x){SIM.splice(+x.dataset.sx,1);renderPrev()}};
 $('sClear').onclick=()=>{SIM=[];renderPrev()};
 $('sSave').onclick=()=>{const snap=JSON.stringify(S.items),n=SIM.length;SIM.forEach(i=>S.items.push({...i,id:newId()}));SIM=[];save();all();toast(n+' lançamento(s) salvo(s)',()=>{S.items=JSON.parse(snap)})};
-$('gVal').oninput=()=>{delete $('gVal').dataset.auto};
-['gMeta','gDest','gKeys'].forEach(id=>$(id).onchange=()=>{S.goal={meta:parseFloat($('gMeta').value)||0,dest:$('gDest').value.trim(),keys:$('gKeys').value};save();renderPrev()});
-$('gGo').onclick=()=>{const val=Math.round(parseFloat($('gVal').value)*100)/100,b=$('gBank').value;if(!(val>0))return toast('Digite o valor');
-  const snap=JSON.stringify(S.items);S.items.push({id:newId(),tipo:'d',desc:'Poupança'+(S.goal.dest?' → '+S.goal.dest:''),val,date:TODAY,bank:b,rec:'1',sav:true,paid:[TODAY]});
-  $('gVal').value='';$('gVal').dataset.auto=1;save();all();toast('Registrado: '+money(val),()=>{S.items=JSON.parse(snap)})};
 // ===== Backup em arquivo
 let DLS=null;
 if(window.claude&&claude.use)claude.use('downloads').then(d=>{DLS=d}).catch(()=>{});
