@@ -341,13 +341,13 @@ h3{margin:22px 0 6px;font-size:20px}
       <button class="btn" type="button" id="fCancel" hidden>Cancelar edição</button>
     </div>
   </form>
-  <div class="row" style="margin-top:16px;max-width:560px"><button class="btn" type="button" id="goImp">Importar CSV</button><button class="btn" type="button" id="goBank">Importar extrato do banco</button></div>
+  <div class="row" style="margin-top:16px;max-width:560px"><button class="btn" type="button" id="goImp">Importar CSV EasyBudget</button><button class="btn" type="button" id="goBank">Importar CSV RBC / EQ</button></div>
   <ul class="list" id="list"></ul>
 </section>
 
 <section id="sBk">
   <div class="panel">
-    <h3 style="margin-top:0">Importar extrato do banco</h3>
+    <h3 style="margin-top:0">Importar CSV RBC / EQ</h3>
     <p class="note" style="margin:0">Baixe o CSV de transações no site do RBC e do EQ (pode escolher os dois arquivos juntos). O Libra marca como pago o que bateu, junta as transferências entre seus bancos e mostra o que é novo. Nada muda até você tocar em Aplicar.</p>
     <label>Arquivos CSV do banco<input type="file" id="bkFile" accept=".csv,text/csv" multiple></label>
     <button class="btn" id="bkBack" type="button">Voltar</button>
@@ -358,7 +358,7 @@ h3{margin:22px 0 6px;font-size:20px}
 
 <section id="sImp">
   <div class="panel">
-    <h3 style="margin-top:0">Importar CSV</h3>
+    <h3 style="margin-top:0">Importar CSV EasyBudget</h3>
     <p class="note">Formato: Date, Title, Amount, Recurring, Checked. Linhas repetidas (semanal/quinzenal) viram um lançamento só. "Checked = X" conta como já pago naquela data.</p>
     <label>Arquivo CSV<input type="file" id="iFile" accept=".csv,text/csv"></label>
     <details><summary class="note">Ou cole o texto do CSV</summary><textarea id="iTxt" rows="4"></textarea><button class="btn" type="button" id="iParse" style="margin-top:6px">Ler texto</button></details>
@@ -437,7 +437,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v38</p>
+    <p class="note">Versão do app: v39</p>
   </div>
 </section>
 </main>
