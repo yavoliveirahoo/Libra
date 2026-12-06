@@ -78,8 +78,8 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 h3{margin:22px 0 6px;font-size:20px}
 .bank{border-left:5px solid var(--rbc);padding-left:12px;display:grid;gap:10px}.bank.eq{border-color:var(--eq)}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
-#dlg,#upd,#gEd,#mv{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
-#dlg.on,#upd.on,#gEd.on,#mv.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dlg,#upd,#gEd,#mv,#cEd{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
 #dlg h3,#upd h3{margin:0}.box .acts{margin-top:2px}.box .acts .btn{flex:1 1 45%}
 .it.pd{opacity:.55}.it.pd .ds::before{content:'✓ ';color:var(--ok);font-weight:800}
 .it.od{background:light-dark(#fff4cc,#3a2f00)}.it.od .ds::before{content:'? ';color:#b07800;font-weight:800}
@@ -199,6 +199,15 @@ h3{margin:22px 0 6px;font-size:20px}
 .pfoot.solo{border-top:0;margin-top:0}.bk>.pfoot:nth-child(2){border-top:0;margin-top:0}
 .day.now .pfoot span{color:var(--mute)}
 .blg{display:flex;align-items:center;gap:8px;margin-bottom:4px}.blg img{height:36px;width:36px;object-fit:contain;border-radius:8px;display:block;flex:none}.blg small{margin:0;white-space:nowrap}
+.sw2{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 14px;max-width:560px}
+.sw2 button{border:0;background:none;border-radius:9px;min-height:40px;font:700 14px Figtree,sans-serif;color:var(--mute);cursor:pointer}.sw2 button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+#sDes.cmode .lmode{display:none}#sDes:not(.cmode) #cardsBox{display:none}
+#cardsBox{display:grid;gap:10px;max-width:760px}.chd{display:flex;justify-content:space-between;align-items:center}.chd b{font-size:18px}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.ccard .ct{display:flex;align-items:center;gap:8px}.ccard .ct b{flex:1;font-size:16px}
+.cl2{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px;font-size:14px}.cl2 b{white-space:nowrap}
+.ctag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px}.ctag.op{background:light-dark(#E6F1FB,#13233a);color:light-dark(#0C447C,#9cc3f2)}.ctag.cl{background:light-dark(#FAEEDA,#3a2f0a);color:light-dark(#633806,#ffd98a)}
+.cpend{background:light-dark(#FFF4CC,#3a2f00);border:1px solid light-dark(#F2D27A,#5C4A12);border-radius:12px;padding:10px;display:grid;gap:8px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -321,6 +330,9 @@ h3{margin:22px 0 6px;font-size:20px}
 </section>
 
 <section id="sDes">
+  <div class="sw2" id="lSw"><button type="button" data-lm="l" class="on">Lançamentos</button><button type="button" data-lm="c">Cartões</button></div>
+  <div id="cardsBox"></div>
+  <div class="lmode">
   <form id="f">
     <div class="seg" role="radiogroup" aria-label="Tipo">
       <label><input type="radio" name="tipo" value="d" checked> Despesa</label>
@@ -344,6 +356,7 @@ h3{margin:22px 0 6px;font-size:20px}
   </form>
   <div class="row" style="margin-top:16px;max-width:560px"><button class="btn" type="button" id="goImp">Importar CSV EasyBudget</button><button class="btn" type="button" id="goBank">Importar CSV RBC / EQ</button></div>
   <ul class="list" id="list"></ul>
+  </div>
 </section>
 
 <section id="sBk">
@@ -438,7 +451,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v40</p>
+    <p class="note">Versão do app: v41</p>
   </div>
 </section>
 </main>
@@ -484,6 +497,22 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="row"><button class="btn pri" id="mvOne" type="button">Só este</button><button class="btn" id="mvFwd" type="button">Este e os próximos</button></div>
   <button class="btn" id="mvNo" type="button">Cancelar</button>
 </div></div>
+<div id="cEd" role="dialog" aria-modal="true" aria-labelledby="ceT"><div class="box">
+  <h3 id="ceT">Novo cartão</h3>
+  <label id="ceRepL">Substitui um lançamento recorrente que você já tem?<select id="ceRep"></select></label>
+  <label>Nome<input id="ceName" maxlength="40" placeholder="Walmart Mastercard"></label>
+  <label>Fecha todo dia<input id="ceClose" type="number" min="1" max="31" inputmode="numeric"></label>
+  <div style="display:grid;gap:6px"><b style="font-size:14px">Vencimento</b>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="cem" value="days" checked><span><input id="ceDays" type="number" min="1" max="60" style="width:70px;min-height:34px;display:inline-block"> dias depois do fechamento</span></label>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="cem" value="fixed"><span>Dia fixo <input id="ceFix" type="number" min="1" max="31" style="width:70px;min-height:34px;display:inline-block"> do mês seguinte</span></label>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="cem" value="min"><span>O mais cedo dos dois (enquanto não confirma a regra)</span></label></div>
+  <label>Se cair em fim de semana ou feriado<select id="ceWk"><option value="next">Passar para o dia útil seguinte</option><option value="prev">Adiantar para o dia útil anterior</option><option value="keep">Manter a data</option></select></label>
+  <label>Pagar com<select id="ceBank"></select></label>
+  <div class="row"><label>Valor antes de a fatura fechar<select id="ceEst"><option value="avg">Média das últimas 3</option><option value="fixed">Valor fixo</option></select></label>
+  <label>Valor estimado (CA$)<input id="ceEstV" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
+  <div class="row"><button class="btn pri" id="ceSave" type="button">Salvar</button><button class="btn" id="ceCancel" type="button">Cancelar</button></div>
+  <button class="btn" id="ceDel" type="button" style="color:var(--bad);border-color:transparent">Remover cartão</button>
+</div></div>
 <div id="toast"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -528,6 +557,7 @@ function sanitize(o){
     else it.bank=BK.includes(r.bank)?r.bank:(tipo==='d'?'auto':'rbc');
     const sk=dl(r.skip),pd=dl(r.paid);if(sk.length)it.skip=sk;if(pd.length)it.paid=pd;
     if(isD(r.until))it.until=r.until;if(r.sav===true)it.sav=true;
+    if(tipo==='d'&&Number.isSafeInteger(num(r.card))&&isD(r.close)){it.card=num(r.card);it.close=r.close;if(r.est===true)it.est=true}
     if(r.ov&&typeof r.ov==='object'&&!Array.isArray(r.ov)){const ov={};
       Object.keys(r.ov).slice(0,3000).forEach(k=>{const v=r.ov[k];if(!isD(k)||!v||typeof v!=='object')return;const o2={},vv=num(v.val);
         if(!isNaN(vv)&&vv>0&&vv<=1e9)o2.val=r2(vv);if(isD(v.date))o2.date=v.date;
@@ -540,6 +570,10 @@ function sanitize(o){
   if(typeof o.lastBackup==='string'&&!isNaN(Date.parse(o.lastBackup)))out.lastBackup=new Date(o.lastBackup).toISOString();
   if(o.bankMap&&typeof o.bankMap==='object'&&!Array.isArray(o.bankMap)){const m={};Object.keys(o.bankMap).slice(0,800).forEach(k=>{const v=num(o.bankMap[k]);if(typeof k==='string'&&k.length<=60&&/^[A-Z ]*$/.test(k)&&Number.isSafeInteger(v))m[k]=v});out.bankMap=m}
   if(Array.isArray(o.bankSeen))out.bankSeen=o.bankSeen.filter(x=>typeof x==='string'&&x.length<=120&&/^(rbc|eq)\|\d{4}-\d{2}-\d{2}\|-?\d+\.\d{2}\|[A-Z ]*$/.test(x)).slice(-3000);
+  if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
+    if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
+    return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am}}).filter(Boolean)}
   const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
     &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
     const v=num(sy.ver);out.sync={url:sy.url,key:sy.key,id:sy.id,kraw:sy.kraw,ver:isNaN(v)||v<0?0:Math.floor(v),dirty:sy.dirty===true,at:typeof sy.at==='string'&&!isNaN(Date.parse(sy.at))?sy.at:null}}
@@ -670,7 +704,7 @@ function realNow(days){const r={rbc:+S.banks.rbc.saldo||0,eq:+S.banks.eq.saldo||
 function itemRow2(i,b){
   if(i.tipo==='a')return `<div class="it2"><span class="ck ok">✓</span><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
   const paid=isPaid(i),fut=i.date>TODAY,od=!paid&&i.date<TODAY;
-  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.auto?' <span class="tag">auto</span>':'');
+  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.card?` <span class="tag">${i.est?'cartão · estimativa':'cartão'}</span>`:'')+(i.auto?' <span class="tag">auto</span>':'');
   const sg=i.tipo==='r'||(i.tipo==='t'&&i.inn)?'+':'−';
   return `<div class="it2 sw${paid?' pd2':''}${od?' od2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><span class="ds">${lab}</span><b class="${sg==='+'?'pos':'neg2'}">${sg}${money(+i.val).replace('−','')}</b></div>`}
 function itemRow(i){
@@ -711,9 +745,10 @@ function renderDesk(days,alerts,start,end){
     gH=`<div style="display:flex;justify-content:space-between;font-size:14px"><span>Guardado</span><b>${money(done)} de ${money(meta)}</b></div><div class="gbar"><i style="width:${Math.min(100,done/meta*100)}%"></i></div>`}
   $('dSide').innerHTML=`<div class="tbox"><h4>Plano</h4>${plH}</div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.slice(0,10).map(i=>`<div class="nx" data-id="${i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b>${money(+i.val)}</b></div>`).join(''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
+    ${(S.cards||[]).length?`<div class="tbox"><h4>Faturas</h4>${S.cards.map(c=>{const{cur}=cardNext(c);return cur?`<div class="nx" data-id="${cur.id}" data-o="${cur.date}"><span class="dt">${dm(cur.date)}</span><span class="ds">${esc(c.name)}${cur.est?' <span class="tag">estim.</span>':''}</span><b>${money(cur.val)}</b></div>`:''}).join('')}</div>`:''}
     <div class="tbox"><h4>Meta de poupança</h4>${gH}</div>`;
 }
-let DPLAN=[];
+let DPLAN=[],PEND3=[];
 function renderToday(days,alerts){
   const x=days[TODAY];if(!x||TODAY<S.start){$('today').innerHTML='';return}
   // saldo agora = início do dia + só o que já caiu hoje; o resto ainda vai cair
@@ -725,6 +760,7 @@ function renderToday(days,alerts){
   const step=!nx?`✅ Tudo acima do mínimo nos próximos ${W} dias`:
     (nx.amt>0?`⚠️ ${dm(nx.date)}: ${money(nx.amt)} ${nm(nx.o)} ➡ ${nm(nx.b)}`:'')+(!nx.ok?`${nx.amt>0?'<br>':''}🚫 ${dm(nx.date)}: adicionar receita, faltam ${money(Math.round((nx.need-nx.amt)*100)/100)} no ${nm(nx.b)}`:'');
   $('today').innerHTML=`<div class="tbal">${B.map(b=>`<div class="${b==='rbc'?'r':'e'}"><div class="blg"><img src="${LOGO[b]}" alt="${nm(b)}"><small>real agora</small></div><b>${money(now[b])}</b><small class="eod">Prévia fim do mês: ${money(eom[b])}</small></div>`).join('')}</div>
+    ${(PEND3=cardPending()).length?`<div class="tbox" style="padding:0;background:none;display:grid;gap:8px">${pendHTML(PEND3)}</div>`:''}
     <div class="tbox"><h4>Próximo passo</h4><div class="step">${step}</div></div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx sw" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     <button class="btn" id="goUpd" type="button">Atualizar saldo de hoje</button>`}
@@ -753,7 +789,7 @@ function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;
   $('fHint').textContent=t==='r'?'Receita entra sempre no banco escolhido.':t==='t'?'Transferência entre seus bancos. Fica agendada até você marcar como paga.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
-function all(){renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev()}
+function all(){if(!LOCKED&&syncCards())save();renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev();if($('sDes').classList.contains('cmode'))renderCards()}
 
 let undo=null,tt;
 function toast(msg,u){$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
@@ -894,6 +930,7 @@ function openUpd(){
 const closeUpd=()=>{$('upd').classList.remove('on');UP=null};
 $('today').addEventListener('click',e=>{if(e.target.id==='goUpd')return openUpd();const x=e.target.closest('[data-id]');if(x&&x.dataset.id)openDlg(+x.dataset.id,x.dataset.o)});
 $('showAll').onchange=renderCal;
+$('today').addEventListener('click',e=>{const ps=e.target.closest('[data-ps]');if(ps)savePend(PEND3,+ps.dataset.ps,document.querySelector(`#today [data-pv="${ps.dataset.ps}"]`))});
 $('nDate').value=TODAY;
 $('nTipo').onchange=()=>{const t=$('nTipo').value,nd=$('nDesc');nd.required=t!=='t';nd.readOnly=t==='t';if(t==='t')nd.value='Transfer Manual';else if(nd.value==='Transfer Manual')nd.value='';bankSel($('nBank'),$('nTipo').value,$('nTipo').value==='t'?'':'Banco: ');};
 $('dNew').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('nVal').value)*100)/100,desc=$('nDesc').value.trim(),date=$('nDate').value;
@@ -991,7 +1028,8 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   const val=Math.round(parseFloat($('dVal').value)*100)/100,date=$('dDate').value,bank=i.tipo==='t'?undefined:$('dBank').value;
   if((act==='one'||act==='fwd'||act==='save')&&(!(val>0)||!date))return toast('Confira valor e data');
   const snap=JSON.stringify(S.items),undoFn=()=>{S.items=JSON.parse(snap)};let msg='';
-  if(act==='save'){Object.assign(i,{val,date},bank?{bank}:{});msg='Lançamento atualizado'}
+  if(act==='save'&&i.card){const c=(S.cards||[]).find(x=>x.id===i.card);if(c){c.amounts={...(c.amounts||{}),[i.close]:val};syncCards();msg='Valor da fatura atualizado'+(date!==i.date?' (a data vem da regra do cartão)':'')}}
+  else if(act==='save'){Object.assign(i,{val,date},bank?{bank}:{});msg='Lançamento atualizado'}
   else if(act==='del'){S.items=S.items.filter(x=>x!==i);msg='Lançamento apagado'}
   else if(act==='today'){const ov=(i.ov||{})[orig]||{};if(DL.rec)editOne(i,orig,+(ov.val??i.val),TODAY,ov.bank);else i.date=TODAY;msg='Trazido para hoje: toque no ○ para pagar'}
   else if(act==='paid'){if((((i.ov||{})[orig]||{}).date||orig)>TODAY){closeDlg();return toast('Lançamento futuro: traga para hoje para pagar')}const p=i.paid||[];i.paid=p.includes(orig)?p.filter(k=>k!==orig):p.concat(orig);msg=i.paid.includes(orig)?'Marcado como pago':'Desmarcado'}
@@ -1420,6 +1458,86 @@ $('bkFile').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return
   if(!parsed.length)return;BK=bkAnalyze(parsed);bkRender()};
 $('bkList').onchange=e=>{const a=e.target.closest('[data-as]');if(a&&BK){BK.res[+a.dataset.as].as=a.value;const c=document.querySelector(`[data-on="${a.dataset.as}"]`);if(c)c.checked=a.value!=='skip'}};
 $('bkGo').onclick=bkApply;
+
+// ===== Cartões de crédito: geram os pagamentos de fatura na data certa
+const r2c=v=>Math.round(v*100)/100;
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return ymd(y,mo,da)}
+const wday=k=>{const[y,m,d]=parse(k);return new Date(y,m-1,d).getDay()};
+function nthMon(y,m,n){let d=1;while(wday(ymd(y,m,d))!==1)d++;return ymd(y,m,d+7*(n-1))}
+const HOLC={};
+function holidays(y){if(HOLC[y])return HOLC[y];const s=new Set([ymd(y,1,1),ymd(y,7,1),ymd(y,12,25),ymd(y,12,26),ymd(y,11,11),ymd(y,9,30)]);
+  s.add(addDays(easter(y),-2));let v=24;while(wday(ymd(y,5,v))!==1)v--;s.add(ymd(y,5,v));
+  s.add(nthMon(y,9,1));s.add(nthMon(y,10,2));s.add(nthMon(y,8,1));return HOLC[y]=s}
+const nonBiz=k=>{const w=wday(k);return w===0||w===6||holidays(parse(k)[0]).has(k)};
+function dueFor(c,close){const a=addDays(close,c.days||21);let[y,m]=parse(close);m++;if(m>12){m=1;y++}
+  const b=ymd(y,m,Math.min(c.fixed||9,dim(y,m)));let d=c.mode==='fixed'?b:c.mode==='min'?(a<b?a:b):a;
+  if(c.wk==='next')while(nonBiz(d))d=addDays(d,1);else if(c.wk==='prev')while(nonBiz(d))d=addDays(d,-1);return d}
+function closings(c,from,to){const out=[];let[y,m]=parse(from);m--;if(m<1){m=12;y--}
+  for(let n=0;n<40;n++){const k=ymd(y,m,Math.min(c.close,dim(y,m)));if(k>to)break;out.push(k);m++;if(m>12){m=1;y++}}return out}
+function cardEst(c,close){const ks=Object.keys(c.amounts||{}).filter(k=>k<close).sort().slice(-3);
+  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+c.amounts[k],0)/ks.length);return +c.estVal||0}
+const itemPaid=i=>(i.paid||[]).length>0;
+function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!itemPaid(i))){S.items=S.items.filter(i=>!i.card||itemPaid(i));return true}return false}
+  let ch=false;const until=addDays(TODAY,400);
+  S.cards.forEach(c=>{const want=new Set();
+    closings(c,S.start,until).forEach(close=>{const due=dueFor(c,close);if(due<S.start||(c.after&&due<=c.after))return;
+      const amt=(c.amounts||{})[close],v=amt!=null?amt:cardEst(c,close);if(!(v>0))return;want.add(close);
+      let it=S.items.find(i=>i.card===c.id&&i.close===close);
+      if(!it){S.items.push({id:newId(),tipo:'d',desc:c.name,val:r2c(v),date:due,bank:c.bank,rec:'1',card:c.id,close,...(amt==null?{est:true}:{})});ch=true;return}
+      if(itemPaid(it))return;const nv=r2c(v);
+      if(it.val!==nv||it.date!==due||it.bank!==c.bank||it.desc!==c.name||!!it.est!==(amt==null)){Object.assign(it,{val:nv,date:due,bank:c.bank,desc:c.name});if(amt==null)it.est=true;else delete it.est;ch=true}});
+    const n0=S.items.length;S.items=S.items.filter(i=>i.card!==c.id||want.has(i.close)||itemPaid(i));if(S.items.length!==n0)ch=true});
+  const ids=new Set(S.cards.map(c=>c.id)),n1=S.items.length;S.items=S.items.filter(i=>!i.card||ids.has(i.card)||itemPaid(i));if(S.items.length!==n1)ch=true;
+  return ch}
+function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||((c.amounts||{})[close]!=null))return;
+  const due=dueFor(c,close);if(due<TODAY||(c.after&&due<=c.after)||due<S.start)return;const it=S.items.find(i=>i.card===c.id&&i.close===close);if(it&&itemPaid(it))return;out.push({c,close,due})}));return out}
+function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date));return{cur:it[0],nxt:it[1]}}
+const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
+const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
+function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
+  <div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura" data-pv="${ix}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+let PEND2=[];
+function renderCards(){PEND2=cardPending();const cs=S.cards||[];
+  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><button class="btn" id="cNew" type="button">+ Novo cartão</button></div>${pendHTML(PEND2)}`+
+   (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':'<span class="ctag cl">fechada</span>'):'';
+     return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
+      <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
+      ${cur?`<div class="cl2"><span>Próxima fatura · vence <b>${dmc(cur.date)}</b>${cur.est?'':' · fechou '+dmc(cur.close)}</span><b>${money(cur.val)}</b></div>`:''}
+      ${nxt?`<div class="cl2 note" style="margin:0"><span>Depois: fecha ${dmc(nxt.close)} · vence ${dmc(nxt.date)}</span><span>~${money(nxt.val)}</span></div>`:''}</div>`}).join('')
+    :'<p class="note">Nenhum cartão ainda. Cadastre o Walmart, o Tangerine e o Triangle para o Libra calcular os vencimentos.</p>')}
+function savePend(list,ix,input){const p=list[ix],v=Math.round(parseFloat(input.value)*100)/100;if(!(v>0))return toast('Digite o valor da fatura');
+  const c=S.cards.find(x=>x.id===p.c.id);if(!c)return;const snap=JSON.stringify(S);c.amounts={...(c.amounts||{}),[p.close]:v};syncCards();save();all();
+  toast(`Fatura do ${c.name}: ${money(v)} · vence ${dmc(p.due)}`,()=>{S=JSON.parse(snap)})}
+// --- editor
+let CED=null;
+function openCE(id){const c=id?S.cards.find(x=>x.id===id):null;CED=c?c.id:null;
+  $('ceT').textContent=c?'Editar cartão':'Novo cartão';$('ceName').value=c?c.name:'';$('ceClose').value=c?c.close:15;
+  document.querySelector(`[name=cem][value="${c?c.mode:'days'}"]`).checked=true;$('ceDays').value=c?c.days:21;$('ceFix').value=c?c.fixed:9;
+  $('ceWk').value=c?c.wk:'next';bankSel($('ceBank'),'d');$('ceBank').value=c?c.bank:'auto';$('ceEst').value=c?c.est:'avg';$('ceEstV').value=c?(c.estVal||''):'';
+  const rep=S.items.filter(i=>i.tipo==='d'&&i.rec&&i.rec!=='1'&&!i.card&&(!i.until||i.until>=TODAY));
+  $('ceRepL').hidden=!!c;$('ceRep').innerHTML='<option value="">Não, é um cartão novo</option>'+rep.map(i=>`<option value="${i.id}">${esc(i.desc)} · ${money(+i.val)} · ${RECL[i.rec]}</option>`).join('');
+  $('ceDel').hidden=!c;$('cEd').classList.add('on');$('ceName').focus()}
+$('ceRep').onchange=()=>{const i=S.items.find(z=>z.id===+$('ceRep').value);if(i){if(!$('ceName').value)$('ceName').value=i.desc;$('ceEstV').value=i.val;$('ceBank').value=i.bank||'auto'}};
+$('ceSave').onclick=()=>{const name=$('ceName').value.trim().slice(0,40),close=parseInt($('ceClose').value,10),days=parseInt($('ceDays').value,10),fixed=parseInt($('ceFix').value,10);
+  if(!name)return toast('Dê um nome ao cartão');if(!(close>=1&&close<=31))return toast('Dia de fechamento entre 1 e 31');
+  const mode=document.querySelector('[name=cem]:checked').value;if((mode!=='fixed')&&!(days>=1&&days<=60))return toast('Dias entre 1 e 60');if(mode!=='days'&&!(fixed>=1&&fixed<=31))return toast('Dia fixo entre 1 e 31');
+  const estVal=parseFloat($('ceEstV').value)||0,snap=JSON.stringify(S);S.cards=S.cards||[];
+  const base={name,close,mode,days:days||21,fixed:fixed||9,wk:$('ceWk').value,bank:$('ceBank').value,est:$('ceEst').value,estVal:r2c(estVal)};
+  if(CED){Object.assign(S.cards.find(x=>x.id===CED),base)}
+  else{const c={id:newId(),...base,amounts:{},after:null},rid=+$('ceRep').value;
+    if(rid){const it=S.items.find(z=>z.id===rid);if(it){let u=addDays(TODAY,-1);(it.paid||[]).forEach(k=>{if(k>u)u=k});Object.keys(it.ov||{}).forEach(k=>{if((it.paid||[]).includes(k)&&it.ov[k].date&&it.ov[k].date>u)u=it.ov[k].date});
+      it.until=u;c.after=u;if(!c.estVal)c.estVal=+it.val}}
+    if(!(c.estVal>0))return toast('Informe um valor estimado da fatura');S.cards.push(c)}
+  syncCards();save();$('cEd').classList.remove('on');all();toast(CED?'Cartão atualizado':'Cartão criado: pagamentos gerados',()=>{S=JSON.parse(snap)})};
+$('ceCancel').onclick=()=>$('cEd').classList.remove('on');$('cEd').onclick=e=>{if(e.target.id==='cEd')$('cEd').classList.remove('on')};
+$('ceDel').onclick=()=>{if(!CED)return;const snap=JSON.stringify(S);S.cards=S.cards.filter(x=>x.id!==CED);syncCards();save();$('cEd').classList.remove('on');all();toast('Cartão removido (pagamentos já pagos ficam)',()=>{S=JSON.parse(snap)})};
+$('cardsBox').onclick=e=>{if(e.target.id==='cNew')return openCE(null);const ed=e.target.closest('[data-ce]');if(ed)return openCE(+ed.dataset.ce);
+  const ps=e.target.closest('[data-ps]');if(ps)savePend(PEND2,+ps.dataset.ps,document.querySelector(`#cardsBox [data-pv="${ps.dataset.ps}"]`))};
+// chave Lançamentos | Cartões
+let LMODE='l';try{LMODE=localStorage.getItem('libra.lmode')==='c'?'c':'l'}catch(e){}
+function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c')renderCards()}
+$('lSw').onclick=e=>{const b=e.target.closest('[data-lm]');if(b)setLM(b.dataset.lm)};
+setLM(LMODE);
 
 // ===== Sincronização via Supabase (dados criptografados de ponta a ponta)
 var SYAPPLY=false,SYT=null,SYBUSY=false,SYK=null,SYSTATE='',SYMODE='';
