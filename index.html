@@ -461,7 +461,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v47</p>
+    <p class="note">Versão do app: v48</p>
   </div>
 </section>
 </main>
@@ -597,7 +597,7 @@ function sanitize(o){
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
       wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
   if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
-  if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40)}))}}
+  if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40),...(isD(x.f)?{f:x.f}:{})}))}}
   if(Array.isArray(o.ntIgn))out.ntIgn=o.ntIgn.filter(x=>typeof x==='string').slice(-200).map(x=>x.slice(0,80));
   const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
     &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
@@ -1503,7 +1503,11 @@ const itemPaid=i=>(i.paid||[]).length>0;
 const openClose=c=>closings(c,TODAY,addDays(TODAY,40)).find(k=>k>=TODAY);
 // Notion = valor da última fatura FECHADA (fechamento antes do dia em que o Fred atualizou)
 const ntClose=c=>c.nt&&c.nt.v>0?closings(c,addDays(c.nt.d,-40),c.nt.d).filter(k=>k<c.nt.d).pop():null;
-function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;return close===ntClose(c)?c.nt.v:null}
+function cycSum(c,close){if(close>=TODAY||typeof cardTx!=='function')return null;const T=cardTx(c);if(!T.length)return null;
+  const all=(S.ntl&&S.ntl.d)||[],first=all.reduce((m,t)=>t.d<m?t.d:m,'9999'),pc=closings(c,addDays(close,-45),addDays(close,-1)).filter(k=>k<close).pop();
+  if(!pc||first>addDays(pc,-1))return null;const v=Math.round(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)*100)/100;return v>0?v:null}
+const refOf=(c,close)=>{const a=(c.amounts||{})[close];if(a!=null)return{v:a,src:'digitado'};return close===ntClose(c)?{v:c.nt.v,src:'Notion'}:null};
+function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);if(s!=null)return s;return close===ntClose(c)?c.nt.v:null}
 function cardEst(c,close){const b=baseEst(c,close),x=txEst(c,close,b);return x!=null?x:b}
 function baseEst(c,close){const am={...(c.amounts||{})},nk=ntClose(c);if(nk&&am[nk]==null)am[nk]=c.nt.v;
   const ks=Object.keys(am).filter(k=>k<close).sort().slice(-3);
@@ -1534,20 +1538,22 @@ const isPay=t=>t.v<0&&/pagamento|payment/i.test(t.k+' '+t.s);
 const recNm=s=>nnm(String(s).replace(/\s*\d+\s*\/\s*\d+\s*$/,''));
 function cardTx(c){const L=(S.ntl&&S.ntl.d)||[],a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
 const cycOf=(c,d)=>closings(c,d,addDays(d,40)).find(k=>k>=d);
+// em qual fatura a compra cai: coluna "Fatura" do Notion, senão a data da compra — compras no dia do fechamento ou na véspera vão para a próxima
+function txCyc(c,t){if(t.f){const k=cycOf(c,addDays(t.f,-3));if(k)return k}const k=cycOf(c,t.d);return dayN(t.d,k)<=1?cycOf(c,addDays(k,1)):k}
 const prevClose=(c,close)=>closings(c,addDays(close,-45),addDays(close,-1)).filter(k=>k<close).pop();
 const dayN=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 function txEst(c,close,base){const T=cardTx(c).filter(t=>!isPay(t));if(!T.length)return null;const oc=openClose(c);if(!oc||close<oc)return null;
-  const cy=T.filter(t=>cycOf(c,t.d)===close),sum=a=>a.reduce((s,t)=>s+t.v,0);
+  const cy=T.filter(t=>txCyc(c,t)===close),sum=a=>a.reduce((s,t)=>s+t.v,0);
   const sched=sum(cy.filter(t=>t.d>TODAY));
   if(close>oc)return r2c(Math.max(base,sched));
   const post=cy.filter(t=>t.d<=TODAY),posted=sum(post),pc=prevClose(c,close),st=addDays(pc,1);
-  const rec=new Set(T.filter(t=>t.d>TODAY).map(t=>recNm(t.s))),varb=sum(post.filter(t=>!rec.has(recNm(t.s))));
+  const rec=new Set(T.filter(t=>t.d>TODAY).map(t=>recNm(t.s))),varb=sum(post.filter(t=>!rec.has(recNm(t.s))&&t.v<250)); // compras grandes (ingressos, viagens) não entram no ritmo diário
+  
   const el=dayN(st,TODAY)+1,rem=Math.max(0,dayN(TODAY,close));
   let p=el<5?Math.max(posted+sched,base):posted+sched+Math.max(0,varb)/el*rem;
-  const ip=S.items.find(i=>i.card===c.id&&i.close===pc),am=amtOf(c,pc);if(ip&&itemPaid(ip)&&am!=null)p+=am-ip.val;
-  return r2c(p)}
+    return r2c(p)}
 // pagamentos detectados → sugerir marcar a fatura como paga
-function payPending(){const out=[],ign=new Set(S.ntIgn||[]);(S.cards||[]).forEach(c=>cardTx(c).filter(t=>isPay(t)&&t.d<=TODAY&&t.d>=addDays(TODAY,-45)&&!ign.has(t.i)).forEach(t=>{
+function payPending(){return[];const out=[],ign=new Set(S.ntIgn||[]);(S.cards||[]).forEach(c=>cardTx(c).filter(t=>isPay(t)&&t.d<=TODAY&&t.d>=addDays(TODAY,-45)&&!ign.has(t.i)).forEach(t=>{
   const it=S.items.filter(i=>i.card===c.id&&i.close<t.d&&!itemPaid(i)&&i.date>=S.start).sort((a,b)=>b.close.localeCompare(a.close))[0];if(it)out.push({c,t,it})}));return out}
 function payHTML(list){return list.map((p,ix)=>{const v=-p.t.v,dif=r2c(v-p.it.val),bk=p.c.bank==='auto'?['rbc','eq']:[p.c.bank];
   return `<div class="cpend"><b>💳 Pagamento de ${money(v)} no ${esc(p.c.name)} em ${dmc(p.t.d)}</b><span class="note" style="margin:0">Marcar a fatura que vence ${dmc(p.it.date)} (${money(p.it.val)}) como paga com ${money(v)}?${Math.abs(dif)>=0.01?(dif>0?` Os ${money(dif)} a mais viram crédito na próxima fatura.`:` Faltam ${money(-dif)}: entram na próxima fatura (pode ter juros).`):''}</span>
@@ -1560,19 +1566,20 @@ let PAY2=[],CDET=null,CTAB='a';
 function txRows(L){const by={};L.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
   return Object.keys(by).map(d=>{const g=by[d],tot=g.filter(t=>!isPay(t)).reduce((s,t)=>s+t.v,0);
     return `<div class="txd"><span>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${money(tot)}</span></div>`+g.map(t=>`<div class="txr${t.d>TODAY?' fut':''}"><span>${esc(t.s)}${t.d>TODAY?' <span class="tag">programada</span>':''}${isPay(t)?' <span class="tag">pagamento</span>':''}${t.k&&!isPay(t)?` <small>${esc(t.k)}</small>`:''}</span><b class="${t.v<0?'pos':''}">${t.v<0?'−'+money(-t.v):money(t.v)}</b></div>`).join('')}).join('')||'<p class="note">Nenhum lançamento neste período.</p>'}
-function confHTML(c,close){const am=amtOf(c,close);if(am==null)return'';const T=cardTx(c);if(!T.length)return'';
+function confHTML(c,close){const rf=refOf(c,close),am=rf?rf.v:null;if(am==null)return'';const T=cardTx(c);if(!T.length)return'';
   const first=T.reduce((m,t)=>t.d<m?t.d:m,'9999'),st=addDays(prevClose(c,close),1);if(first>st||(S.ntl.since&&S.ntl.since>st))return'<span class="note" style="margin:0">Conferência: o Fred ainda não tem todos os lançamentos deste ciclo.</span>';
-  const s=r2c(T.filter(t=>!isPay(t)&&cycOf(c,t.d)===close).reduce((a,t)=>a+t.v,0)),d=r2c(am-s);
-  return Math.abs(d)<1?`<span class="note" style="margin:0">✓ Conferência: os lançamentos somam ${money(s)}, igual à fatura.</span>`:
-    `<div class="cpend" style="padding:8px">${d>0?`⚠️ Faltam <b>${money(d)}</b> em lançamentos nesta fatura (somam ${money(s)}). Esqueceu algum? Peça ao Fred pra incluir.`:`⚠️ Os lançamentos somam ${money(s)}, ${money(-d)} a mais que a fatura. Confira se o Fred repetiu algum.`}</div>`}
-function detHTML(c){const T=cardTx(c),oc=openClose(c),pc=prevClose(c,oc),st=addDays(pc,1),cy=T.filter(t=>cycOf(c,t.d)===oc),posted=r2c(cy.filter(t=>t.d<=TODAY&&!isPay(t)).reduce((a,t)=>a+t.v,0));
+  const s=r2c(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)),d=r2c(am-s);
+  const pg=T.find(t=>isPay(t)&&t.d>close&&t.d<=addDays(close,45)&&Math.abs(-t.v-s)<1);if(pg)return`<span class="note" style="margin:0">✓ Conferência: os lançamentos somam ${money(s)}, igual ao pagamento de ${dmc(pg.d)}.${Math.abs(d)>=1?` (O valor do Notion, ${money(am)}, não é o desta fatura.)`:''}</span>`;
+  return Math.abs(d)<1?`<span class="note" style="margin:0">✓ Conferência: os lançamentos somam ${money(s)}, igual ao valor ${rf.src==='Notion'?'do Notion':'digitado'}.</span>`:
+    `<div class="cpend" style="padding:8px">${d>0?`⚠️ Os lançamentos somam ${money(s)}, <b>${money(d)}</b> a menos que o valor ${rf.src==='Notion'?'do Notion':'digitado'} (${money(am)}). Esqueceu algum? Peça ao Fred pra incluir.`:`⚠️ Os lançamentos somam ${money(s)}, ${money(-d)} a mais que o valor ${rf.src==='Notion'?'do Notion':'digitado'} (${money(am)}). Confira se o Fred repetiu algum.`}</div>`}
+function detHTML(c){const T=cardTx(c),oc=openClose(c),pc=prevClose(c,oc),st=addDays(pc,1),cy=T.filter(t=>txCyc(c,t)===oc),posted=r2c(cy.filter(t=>t.d<=TODAY&&!isPay(t)).reduce((a,t)=>a+t.v,0));
   const oi=S.items.find(i=>i.card===c.id&&i.close===oc&&!itemPaid(i)),lim=c.nt&&c.nt.lim,pct=lim?Math.min(100,Math.round(posted/lim*100)):0;
   let body='';
   if(CTAB==='a')body=txRows(cy);
   else if(CTAB==='f'){const it=S.items.find(i=>i.card===c.id&&i.close===pc),am=amtOf(c,pc);
     body=`<div class="cl2"><span>Fechou ${dmc(pc)}${it?' · vence '+dmc(it.date):''}</span><b>${am!=null?money(am):'—'}</b></div>`+
-      (it&&itemPaid(it)?`<div class="cl2"><span>Pago em ${dmc(it.date)}</span><b>${money(it.val)}</b></div>${am!=null&&Math.abs(it.val-am)>=0.01?`<div class="cl2"><span>${it.val>am?'Crédito para a próxima':'Restante para a próxima'}</span><b>${money(Math.abs(it.val-am))}</b></div>`:''}`:'')+
-      confHTML(c,pc)+txRows(T.filter(t=>cycOf(c,t.d)===pc))}
+      (it&&itemPaid(it)?`<div class="cl2"><span>Pago em ${dmc(it.date)}</span><b>${money(it.val)}</b></div>`:'')+T.filter(t=>isPay(t)&&t.d>pc&&t.d<=addDays(pc,45)).map(t=>`<div class="cl2 note" style="margin:0"><span>Pagamento visto no Notion · ${dmc(t.d)}</span><span>${money(-t.v)}</span></div>`).join('')+
+      confHTML(c,pc)+txRows(T.filter(t=>txCyc(c,t)===pc))}
   else{const m={};cy.filter(t=>!isPay(t)).forEach(t=>{const k=t.k||'Sem categoria';m[k]=(m[k]||0)+t.v});const ks=Object.keys(m).sort((a,b)=>m[b]-m[a]),mx=Math.max(1,...ks.map(k=>m[k]));
     body=ks.map(k=>`<div class="txr"><span>${esc(k)}</span><b>${money(m[k])}</b></div><div class="cbar"><i style="width:${Math.max(2,Math.round(m[k]/mx*100))}%"></i></div>`).join('')||'<p class="note">Sem lançamentos.</p>'}
   return `<div class="chd"><button class="btn" type="button" data-cb style="min-height:34px;padding:2px 12px">←</button><b style="flex:1;margin-left:10px">${esc(c.name)}</b><span class="note" style="margin:0">${S.ntl&&S.ntl.t?'Notion '+new Date(S.ntl.t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''}</span></div>
@@ -1587,7 +1594,7 @@ function renderCards(){PEND2=cardPending();PAY2=payPending();const cs=S.cards||[
    (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
      return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
-      ${(()=>{const T=cardTx(c);if(!T.length)return'';const oc=openClose(c),cy=T.filter(t=>cycOf(c,t.d)===oc&&!isPay(t)),p=r2c(cy.filter(t=>t.d<=TODAY).reduce((a,t)=>a+t.v,0)),lim=c.nt&&c.nt.lim,pct=lim?Math.min(100,Math.round(p/lim*100)):0;
+      ${(()=>{const T=cardTx(c);if(!T.length)return'';const oc=openClose(c),cy=T.filter(t=>txCyc(c,t)===oc&&!isPay(t)),p=r2c(cy.filter(t=>t.d<=TODAY).reduce((a,t)=>a+t.v,0)),lim=c.nt&&c.nt.lim,pct=lim?Math.min(100,Math.round(p/lim*100)):0;
         return `<div class="cl2"><span>Aberta até agora · ${cy.filter(t=>t.d<=TODAY).length} compras · fecha ${dmc(oc)}</span><b>${money(p)}</b></div>${lim?`<div class="cbar"><i style="width:${pct}%"></i></div>`:''}<button class="btn" type="button" data-cd="${c.id}" style="min-height:32px;font-size:13px">Ver lançamentos ›</button>`})()}
       ${cur?`<div class="cl2"><span>Próxima fatura · vence <b>${dmc(cur.date)}</b>${cur.est?'':' · fechou '+dmc(cur.close)}</span><b>${money(cur.val)}</b></div>`:''}
       ${nxt?`<div class="cl2 note" style="margin:0"><span>Depois: fecha ${dmc(nxt.close)} · vence ${dmc(nxt.date)}</span><span>~${money(nxt.val)}</span></div>`:''}</div>`}).join('')
@@ -1640,7 +1647,7 @@ async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)ret
         if(row&&typeof row.fatura_atual==='number'&&row.fatura_atual>=0){hit++;c.nt={...(typeof row.limite==='number'&&row.limite>0?{lim:Math.round(row.limite*100)/100}:{}),v:Math.round(row.fatura_atual*100)/100,d:/^\d{4}-\d{2}-\d{2}$/.test(row.atualizado_em||'')?row.atualizado_em:TODAY}}});
       let nl=0;try{const r2=await fetch(n.url.replace(/\/cartoes$/,'/lancamentos')+'?dias=120',{cache:'no-store'});const j2=await r2.json().catch(()=>null);
         if(r2.ok&&j2&&Array.isArray(j2.lancamentos)){S.ntl={t:Date.now(),since:/^\d{4}-\d{2}-\d{2}$/.test(j2.desde||'')?j2.desde:addDays(TODAY,-120),
-          d:j2.lancamentos.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number').slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40)}))};nl=S.ntl.d.length}}catch(e2){}
+          d:j2.lancamentos.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number').slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40),...(/^\d{4}-\d{2}-\d{2}$/.test(x.fatura||'')?{f:x.fatura}:{})}))};nl=S.ntl.d.length}}catch(e2){}
       if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões · ${nl} lançamentos`)}}
   catch(e){err=location.hostname.endsWith('github.io')?'Não consegui falar com a função. Confira o link e a internet.':'O Notion só responde no app aberto pelo GitHub Pages.'}
   NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);syncCards();save();all()}
@@ -1667,10 +1674,10 @@ const mny=v=>(v<0?'-':'')+money(Math.abs(v));
 const dbr=k=>k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4);
 // dados de um relatório: uma seção por cartão
 function rptData(ids,kind){return (S.cards||[]).filter(c=>ids.includes(c.id)).map(c=>{const oc=openClose(c),close=kind==='f'?prevClose(c,oc):oc,st=addDays(prevClose(c,close),1);
-  const L=cardTx(c).filter(t=>cycOf(c,t.d)===close).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
+  const L=cardTx(c).filter(t=>txCyc(c,t)===close).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
   const it=S.items.find(i=>i.card===c.id&&i.close===close),sum=f=>r2c(L.filter(f).reduce((a,t)=>a+t.v,0));
   const comp=sum(t=>!isPay(t)&&t.v>0&&t.d<=TODAY),prog=sum(t=>!isPay(t)&&t.d>TODAY),est=sum(t=>!isPay(t)&&t.v<0),pag=sum(t=>isPay(t));
-  return{c,close,st,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}})}
+  return{c,close,st,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,ref:kind==='f'?refOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}})}
 const tipoT=t=>isPay(t)?'Pagamento':t.d>TODAY?'Programada':t.v<0?'Estorno':'Compra';
 // ---------- PDF
 function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,y=0;const now=new Date(),gen=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1693,9 +1700,9 @@ function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,
       T(X.dt,y,dmc(t.d),9.5,false,col);T(X.ds,y,fit(t.s+suf,9.5,false,X.ct-X.ds-8),9.5,false,col);T(X.ct,y,fit(t.k||'',8.5,false,X.vr-X.ct-70),8.5,false,'0.4 0.4 0.4');
       TR(X.vr,y,mny(t.v),9.5,!g,t.v<0&&!isPay(t)?'0.05 0.45 0.2':col);y-=19;L(ML,y+13,W-MR,y+13,0.3,0.85)});
     // resumo: fica inteiro na mesma página
-    const rows=[['Compras',d.comp],['Estornos',d.est],['Total do ciclo',d.tot,1]];if(d.prog)rows.push(['Programadas até o fechamento',d.prog]);if(d.pag)rows.push(['Pagamentos registrados',d.pag]);
+    const rows=[['Compras',d.comp],['Estornos',d.est],['Total do ciclo',d.tot,1]];if(d.prog)rows.push(['Programadas até o fechamento',d.prog]);if(d.pag)rows.push(['Pagamentos (só informativo)',d.pag]);
     if(kind==='a'&&d.proj!=null)rows.push(['Projeção da fatura',Math.max(0,d.proj),1]);
-    if(kind==='f'&&d.am!=null){rows.push(['Valor da fatura',d.am,1]);rows.push([Math.abs(d.am-d.tot)<1?'Diferença (confere)':'Diferença: faltam lançamentos',r2c(d.am-d.tot)])}
+    if(kind==='f'&&d.am!=null){rows.push(['Valor da fatura',d.am,1]);if(d.ref&&Math.abs(d.ref.v-d.tot)>=1){rows.push([d.ref.src==='Notion'?'Valor no Notion':'Valor digitado',d.ref.v]);rows.push(['Diferença para os lançamentos',r2c(d.ref.v-d.tot)])}}
     if(d.paid!=null)rows.push(['Pago',d.paid]);
     const need=rows.length*15+70;if(y-need<MB){newPage();T(ML,y,d.c.name+' (resumo)',12.5,true);y-=22}
     y-=6;L(ML+290,y+10,W-MR,y+10,0.8,0.25);rows.forEach(([l,v,b])=>{T(ML+296,y,l,9.5,!!b);TR(X.vr,y,mny(v),9.5,!!b);y-=15});
@@ -1731,8 +1738,8 @@ function rptXLSX(D,kind){const col=i=>String.fromCharCode(65+i),sheets=[],names=
     row({c:[]});
     const fr=(l,f,b)=>{r++;rows.push(`<row r="${r}"><c r="E${r}" s="${b?8:3}" t="inlineStr"><is><t>${xesc(l)}</t></is></c><c r="F${r}" s="${b?9:5}"><f>${xesc(f)}</f></c></row>`)};
     fr('Compras',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Compra")`);fr('Estornos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Estorno")`);fr('Total do ciclo',`F${r-1}+F${r}`,1);
-    if(d.prog)fr('Programadas',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Programada")`);if(d.pag)fr('Pagamentos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Pagamento")`);
-    if(kind==='f'&&d.am!=null){const tr=r-(d.prog?1:0)-(d.pag?1:0);r++;rows.push(`<row r="${r}"><c r="E${r}" s="8" t="inlineStr"><is><t>Valor da fatura</t></is></c><c r="F${r}" s="9"><v>${d.am}</v></c></row>`);fr('Diferença',`F${r}-F${tr}`)}
+    if(d.prog)fr('Programadas',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Programada")`);if(d.pag)fr('Pagamentos (informativo)',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Pagamento")`);
+    if(kind==='f'&&d.am!=null){const tr=r-(d.prog?1:0)-(d.pag?1:0);r++;rows.push(`<row r="${r}"><c r="E${r}" s="8" t="inlineStr"><is><t>Valor da fatura</t></is></c><c r="F${r}" s="9"><v>${d.am}</v></c></row>`);if(d.ref&&Math.abs(d.ref.v-d.tot)>=1){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>${d.ref.src==='Notion'?'Valor no Notion':'Valor digitado'}</t></is></c><c r="F${r}" s="5"><v>${d.ref.v}</v></c></row>`);fr('Diferença',`F${r}-F${tr}`)}}
     if(d.paid!=null){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>Pago</t></is></c><c r="F${r}" s="5"><v>${d.paid}</v></c></row>`)}
     r+=2;rows.push(`<row r="${r}"><c r="A${r}" s="10" t="inlineStr"><is><t>Conferido por: ______________________   Data: ____/____/______</t></is></c></row>`);
     sheets.push(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="40" customWidth="1"/><col min="4" max="4" width="28" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.7" header="0.3" footer="0.3"/><pageSetup orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L${xesc(d.c.name)}&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter></worksheet>`);

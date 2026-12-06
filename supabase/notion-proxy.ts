@@ -32,6 +32,7 @@ const CAMPOS_L: Record<string, string[]> = {
   valor: ["valor", "amount", "valortotal"],
   categoria: ["categoria", "category"],
   id: ["id", "idtransacao", "transacao", "transactionid"],
+  fatura: ["fatura", "datafatura", "fechamento", "fechamentodafatura"],
 };
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -124,6 +125,7 @@ export function paginaParaLancamento(page: any) {
     descricao: String(v("descricao") ?? "").trim().slice(0, 80),
     valor: r2(valor),
     categoria: String(v("categoria") ?? "").trim().slice(0, 40) || null,
+    fatura: paraData(v("fatura")),   // opcional: data de fechamento da fatura em que a compra caiu
   };
 }
 
@@ -221,7 +223,7 @@ export async function tratar(req: Request): Promise<Response> {
         return json({
           linhas_amostra: pags.length,
           colunas: Object.keys(props).map((nome) => ({ nome, tipo: props[nome]?.type, usada_como: usadas.get(nome) ?? null })),
-          campos_sem_coluna: Object.keys(CAMPOS_L).filter((c) => ![...usadas.values()].includes(c) && c !== "categoria"),
+          campos_sem_coluna: Object.keys(CAMPOS_L).filter((c) => ![...usadas.values()].includes(c) && c !== "categoria" && c !== "fatura"),
           exemplo: pags[0] ? paginaParaLancamento(pags[0]) : null,
         });
       }
