@@ -436,7 +436,8 @@ h3{margin:22px 0 6px;font-size:20px}
     <div class="sec" id="secBox"></div>
     <h3>Cartões · Notion</h3>
     <div class="sec" id="ntBox"><p class="note" style="margin:0">Busca a <b>Fatura atual</b> de cada cartão no seu Notion (função notion-proxy). As datas continuam vindo das regras do Libra.</p>
-      <label>Link do Notion<input id="ntUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co/functions/v1/notion-proxy/SEU_TOKEN/cartoes"></label>
+      <label>Endereço da função<input id="ntUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co/functions/v1/notion-proxy"></label>
+      <label>PROXY_TOKEN<input id="ntTok" type="password" autocomplete="off" spellcheck="false" placeholder="o mesmo token usado no Balanceador"></label>
       <div class="row"><button class="btn pri" id="ntSave" type="button">Salvar e testar</button><button class="btn" id="ntOff" type="button">Desligar</button></div>
       <div id="ntSt" class="note" style="margin:0"></div></div>
     <h3>Sincronizar PC e celular</h3>
@@ -456,7 +457,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v42</p>
+    <p class="note">Versão do app: v43</p>
   </div>
 </section>
 </main>
@@ -1548,7 +1549,7 @@ let LMODE='l';try{LMODE=localStorage.getItem('libra.lmode')==='c'?'c':'l'}catch(
 // --- Notion (notion-proxy)
 const nnm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 let NTBUSY=false;
-function renderNt(){if(!S)return;const n=S.notion;if(document.activeElement!==$('ntUrl'))$('ntUrl').value=n?n.url:'';$('ntOff').hidden=!n;
+function renderNt(){if(!S)return;const n=S.notion;if(document.activeElement!==$('ntUrl')&&document.activeElement!==$('ntTok')){const m=n&&n.url.match(/^(.*)\/([^/]+)\/cartoes$/);$('ntUrl').value=m?m[1]:'';$('ntTok').value=m?decodeURIComponent(m[2]):''}$('ntOff').hidden=!n;
   const cs=(S.cards||[]).filter(c=>c.nt);
   $('ntSt').innerHTML=!n?'Desligado.':n.err?'⚠️ '+esc(n.err):n.t?`Última busca: ${new Date(n.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`+(cs.length?' · '+cs.map(c=>`${esc(c.name)} ${money(c.nt.v)}`).join(' · '):''):'Ainda não buscou.'}
 async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)return;if(!manual&&n.t&&Date.now()-n.t<3600e3)return;NTBUSY=true;
@@ -1560,7 +1561,11 @@ async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)ret
       if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões encontrados`)}}
   catch(e){err=location.hostname.endsWith('github.io')?'Não consegui falar com a função. Confira o link e a internet.':'O Notion só responde no app aberto pelo GitHub Pages.'}
   NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);syncCards();save();all()}
-$('ntSave').onclick=()=>{const u=$('ntUrl').value.trim();if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(u)||!/\/cartoes$/.test(u))return toast('Cole o link completo, terminando em /cartoes');
+$('ntSave').onclick=()=>{let b=$('ntUrl').value.trim().replace(/\/+$/,''),t=$('ntTok').value.trim(),u;
+  const m=b.match(/^(.*\/notion-proxy)\/([^/]+)\/cartoes$/);if(m){b=m[1];if(!t)t=decodeURIComponent(m[2])}
+  if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./]{1,200}$/i.test(b))return toast('Cole o endereço da função (https://…/notion-proxy)');
+  if(t.length<16)return toast('Cole o PROXY_TOKEN (pelo menos 16 caracteres)');u=b+'/'+encodeURIComponent(t)+'/cartoes';
+  if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(u))return toast('O token tem caracteres que não consigo usar no link');
   S.notion={url:u};save();renderNt();fetchNotion(true)};
 $('ntOff').onclick=()=>{delete S.notion;(S.cards||[]).forEach(c=>delete c.nt);syncCards();save();all();toast('Notion desligado')};
 setTimeout(()=>fetchNotion(false),1500);
