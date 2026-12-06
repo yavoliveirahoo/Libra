@@ -434,6 +434,11 @@ h3{margin:22px 0 6px;font-size:20px}
     <p class="note" style="margin:0">Automático segue o modo claro/escuro do celular ou PC.</p>
     <h3>Segurança</h3>
     <div class="sec" id="secBox"></div>
+    <h3>Cartões · Notion</h3>
+    <div class="sec" id="ntBox"><p class="note" style="margin:0">Busca a <b>Fatura atual</b> de cada cartão no seu Notion (função notion-proxy). As datas continuam vindo das regras do Libra.</p>
+      <label>Link do Notion<input id="ntUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co/functions/v1/notion-proxy/SEU_TOKEN/cartoes"></label>
+      <div class="row"><button class="btn pri" id="ntSave" type="button">Salvar e testar</button><button class="btn" id="ntOff" type="button">Desligar</button></div>
+      <div id="ntSt" class="note" style="margin:0"></div></div>
     <h3>Sincronizar PC e celular</h3>
     <div class="sec" id="syBox"></div>
     <h3>Backup</h3>
@@ -451,7 +456,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v41</p>
+    <p class="note">Versão do app: v42</p>
   </div>
 </section>
 </main>
@@ -573,7 +578,8 @@ function sanitize(o){
   if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
     if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
-      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am}}).filter(Boolean)}
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d}}:{})}}).filter(Boolean)}
+  if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
   const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
     &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
     const v=num(sy.ver);out.sync={url:sy.url,key:sy.key,id:sy.id,kraw:sy.kraw,ver:isNaN(v)||v<0?0:Math.floor(v),dirty:sy.dirty===true,at:typeof sy.at==='string'&&!isNaN(Date.parse(sy.at))?sy.at:null}}
@@ -789,7 +795,7 @@ function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;
   $('fHint').textContent=t==='r'?'Receita entra sempre no banco escolhido.':t==='t'?'Transferência entre seus bancos. Fica agendada até você marcar como paga.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
-function all(){if(!LOCKED&&syncCards())save();renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev();if($('sDes').classList.contains('cmode'))renderCards()}
+function all(){if(!LOCKED&&syncCards())save();renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev();if($('sDes').classList.contains('cmode'))renderCards();if(typeof renderNt==='function')renderNt()}
 
 let undo=null,tt;
 function toast(msg,u){$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
@@ -1281,7 +1287,7 @@ $('secBox').onclick=async e=>{const id=e.target.id;
   if(id==='bOff'){const w={...WR};delete w.bio;WR=w;save();await WQ;renderSec();toast('Digital desativada')}};
 let FAIL=0,WAITU=0;
 function showBioBtn(){let r=null;try{r=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('lkBio').hidden=!(r&&r.lock===2&&r.wraps&&r.wraps.bio&&bioOK());return !$('lkBio').hidden}
-function unlocked(d){S=sanitize(d);LOCKED=false;SYK=null;setTimeout(()=>{if(syOn())syncNow()},500);FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast()}
+function unlocked(d){S=sanitize(d);LOCKED=false;SYK=null;setTimeout(()=>{if(syOn())syncNow()},500);FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast();setTimeout(()=>fetchNotion(false),800)}
 function lockNow(){if(!CK)return;LOCKED=true;S=blank();CK=MKR=WR=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();
   if(showBioBtn())setTimeout(()=>bioUnlock(true),300);else setTimeout(()=>$('lkP').focus(),50)}
 async function bioUnlock(auto){try{const raw=JSON.parse(localStorage.getItem(KEY)),w=raw.wraps.bio;
@@ -1474,9 +1480,11 @@ function dueFor(c,close){const a=addDays(close,c.days||21);let[y,m]=parse(close)
   if(c.wk==='next')while(nonBiz(d))d=addDays(d,1);else if(c.wk==='prev')while(nonBiz(d))d=addDays(d,-1);return d}
 function closings(c,from,to){const out=[];let[y,m]=parse(from);m--;if(m<1){m=12;y--}
   for(let n=0;n<40;n++){const k=ymd(y,m,Math.min(c.close,dim(y,m)));if(k>to)break;out.push(k);m++;if(m>12){m=1;y++}}return out}
-function cardEst(c,close){const ks=Object.keys(c.amounts||{}).filter(k=>k<close).sort().slice(-3);
-  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+c.amounts[k],0)/ks.length);return +c.estVal||0}
 const itemPaid=i=>(i.paid||[]).length>0;
+const openClose=c=>closings(c,TODAY,addDays(TODAY,40)).find(k=>k>=TODAY);
+function cardEst(c,close){if(c.nt&&c.nt.v>0&&close===openClose(c)){// saldo do Notion menos faturas fechadas ainda não pagas (elas estão dentro do saldo)
+    const prev=S.items.filter(i=>i.card===c.id&&i.close<close&&!itemPaid(i)&&(c.amounts||{})[i.close]!=null).reduce((t,i)=>t+c.amounts[i.close],0);const v=r2c(c.nt.v-prev);if(v>0)return v}const ks=Object.keys(c.amounts||{}).filter(k=>k<close).sort().slice(-3);
+  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+c.amounts[k],0)/ks.length);return +c.estVal||0}
 function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!itemPaid(i))){S.items=S.items.filter(i=>!i.card||itemPaid(i));return true}return false}
   let ch=false;const until=addDays(TODAY,400);
   S.cards.forEach(c=>{const want=new Set();
@@ -1495,11 +1503,13 @@ function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).so
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
-  <div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura" data-pv="${ix}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+  ${ntPend(p)}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura" data-pv="${ix}" value="${ntFresh(p)?p.c.nt.v:''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+const ntFresh=p=>p.c.nt&&p.c.nt.v>0&&p.c.nt.d>=p.close&&p.c.nt.d<=addDays(p.close,1);
+const ntPend=p=>!p.c.nt?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 let PEND2=[];
 function renderCards(){PEND2=cardPending();const cs=S.cards||[];
   $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><button class="btn" id="cNew" type="button">+ Novo cartão</button></div>${pendHTML(PEND2)}`+
-   (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':'<span class="ctag cl">fechada</span>'):'';
+   (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?`<span class="ctag op">aberta · ${c.nt&&c.nt.v>0&&cur.close===openClose(c)?'Notion '+dmc(c.nt.d):'estimativa'}</span>`:'<span class="ctag cl">fechada</span>'):'';
      return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
       ${cur?`<div class="cl2"><span>Próxima fatura · vence <b>${dmc(cur.date)}</b>${cur.est?'':' · fechou '+dmc(cur.close)}</span><b>${money(cur.val)}</b></div>`:''}
@@ -1535,7 +1545,26 @@ $('cardsBox').onclick=e=>{if(e.target.id==='cNew')return openCE(null);const ed=e
   const ps=e.target.closest('[data-ps]');if(ps)savePend(PEND2,+ps.dataset.ps,document.querySelector(`#cardsBox [data-pv="${ps.dataset.ps}"]`))};
 // chave Lançamentos | Cartões
 let LMODE='l';try{LMODE=localStorage.getItem('libra.lmode')==='c'?'c':'l'}catch(e){}
-function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c')renderCards()}
+// --- Notion (notion-proxy)
+const nnm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let NTBUSY=false;
+function renderNt(){if(!S)return;const n=S.notion;if(document.activeElement!==$('ntUrl'))$('ntUrl').value=n?n.url:'';$('ntOff').hidden=!n;
+  const cs=(S.cards||[]).filter(c=>c.nt);
+  $('ntSt').innerHTML=!n?'Desligado.':n.err?'⚠️ '+esc(n.err):n.t?`Última busca: ${new Date(n.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`+(cs.length?' · '+cs.map(c=>`${esc(c.name)} ${money(c.nt.v)}`).join(' · '):''):'Ainda não buscou.'}
+async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)return;if(!manual&&n.t&&Date.now()-n.t<3600e3)return;NTBUSY=true;
+  let err='';try{const r=await fetch(n.url,{cache:'no-store'});const j=await r.json().catch(()=>null);
+    if(!r.ok)err=r.status===404?'Link não encontrado. Confira o token no final do link.':'O Notion respondeu com erro'+(j&&j.detalhe?': '+String(j.detalhe).slice(0,60):'.');
+    else if(!Array.isArray(j))err='Resposta inesperada da função.';
+    else{let hit=0;(S.cards||[]).forEach(c=>{const a=nnm(c.name),row=j.find(x=>x&&x.cartao&&(nnm(x.cartao).includes(a)||a.includes(nnm(x.cartao))));
+        if(row&&typeof row.fatura_atual==='number'&&row.fatura_atual>=0){hit++;c.nt={v:Math.round(row.fatura_atual*100)/100,d:/^\d{4}-\d{2}-\d{2}$/.test(row.atualizado_em||'')?row.atualizado_em:TODAY}}});
+      if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões encontrados`)}}
+  catch(e){err=location.hostname.endsWith('github.io')?'Não consegui falar com a função. Confira o link e a internet.':'O Notion só responde no app aberto pelo GitHub Pages.'}
+  NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);syncCards();save();all()}
+$('ntSave').onclick=()=>{const u=$('ntUrl').value.trim();if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(u)||!/\/cartoes$/.test(u))return toast('Cole o link completo, terminando em /cartoes');
+  S.notion={url:u};save();renderNt();fetchNotion(true)};
+$('ntOff').onclick=()=>{delete S.notion;(S.cards||[]).forEach(c=>delete c.nt);syncCards();save();all();toast('Notion desligado')};
+setTimeout(()=>fetchNotion(false),1500);
+function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c'){renderCards();fetchNotion(false)}}
 $('lSw').onclick=e=>{const b=e.target.closest('[data-lm]');if(b)setLM(b.dataset.lm)};
 setLM(LMODE);
 
