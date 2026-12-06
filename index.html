@@ -78,8 +78,8 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 h3{margin:22px 0 6px;font-size:20px}
 .bank{border-left:5px solid var(--rbc);padding-left:12px;display:grid;gap:10px}.bank.eq{border-color:var(--eq)}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
-#dlg,#upd,#gEd,#mv,#cEd{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
-#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dlg,#upd,#gEd,#mv,#cEd,#rpt{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
 #dlg h3,#upd h3{margin:0}.box .acts{margin-top:2px}.box .acts .btn{flex:1 1 45%}
 .it.pd{opacity:.55}.it.pd .ds::before{content:'✓ ';color:var(--ok);font-weight:800}
 .it.od{background:light-dark(#fff4cc,#3a2f00)}.it.od .ds::before{content:'? ';color:#b07800;font-weight:800}
@@ -461,7 +461,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v46</p>
+    <p class="note">Versão do app: v47</p>
   </div>
 </section>
 </main>
@@ -522,6 +522,18 @@ h3{margin:22px 0 6px;font-size:20px}
   <label>Valor estimado (CA$)<input id="ceEstV" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
   <div class="row"><button class="btn pri" id="ceSave" type="button">Salvar</button><button class="btn" id="ceCancel" type="button">Cancelar</button></div>
   <button class="btn" id="ceDel" type="button" style="color:var(--bad);border-color:transparent">Remover cartão</button>
+</div></div>
+<div id="rpt" role="dialog" aria-modal="true" aria-labelledby="rpT"><div class="box">
+  <h3 id="rpT">Relatório de lançamentos</h3>
+  <label>Cartões<select id="rpC"></select></label>
+  <div style="display:grid;gap:6px"><b style="font-size:14px">Fatura</b>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpk" value="a" checked><span>Aberta (inclui as programadas)</span></label>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpk" value="f"><span>Última fechada (com a conferência)</span></label></div>
+  <div style="display:grid;gap:6px"><b style="font-size:14px">Formato</b>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="pdf" checked><span>PDF para imprimir, com quadradinho para conferir à caneta</span></label>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="xlsx"><span>Excel (.xlsx), já formatado</span></label>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="csv"><span>CSV</span></label></div>
+  <div class="row"><button class="btn pri" id="rpGo" type="button">Gerar</button><button class="btn" id="rpCancel" type="button">Cancelar</button></div>
 </div></div>
 <div id="toast"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
@@ -1567,11 +1579,11 @@ function detHTML(c){const T=cardTx(c),oc=openClose(c),pc=prevClose(c,oc),st=addD
   <div class="cmet"><div><small>Aberta (${dmc(st)}–${dmc(oc)})</small><b>${money(posted)}</b></div><div><small>Projeção no fechamento</small><b>${(()=>{const p=txEst(c,oc,baseEst(c,oc));return p==null?'~'+money(oi?oi.val:posted):p>0?'~'+money(p):money(0)+'</b><small>o crédito cobre'})()}</b></div></div>
   ${lim?`<div class="cbar"><i style="width:${pct}%"></i></div><span class="note" style="margin:0">${pct}% do limite ${money(lim)}</span>`:''}
   <div class="sw2" style="grid-template-columns:1fr 1fr 1fr;margin:0">${[['a','Aberta'],['f','Fechada'],['k','Por categoria']].map(([k,l])=>`<button type="button" data-ct="${k}" class="${CTAB===k?'on':''}">${l}</button>`).join('')}</div>
-  <div class="ccard" style="gap:2px">${body}</div>`}
+  <div class="ccard" style="gap:2px">${body}</div>${CTAB!=='k'?`<button class="btn" type="button" data-rp="${c.id}">Relatório desta fatura (PDF, Excel ou CSV)</button>`:''}`}
 let PEND2=[];
 function renderCards(){PEND2=cardPending();PAY2=payPending();const cs=S.cards||[];
   const dc=CDET&&cs.find(c=>c.id===CDET);if(dc){$('cardsBox').innerHTML=payHTML(PAY2.filter(p=>p.c.id===dc.id))+detHTML(dc);return}CDET=null;
-  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><button class="btn" id="cNew" type="button">+ Novo cartão</button></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
+  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px"><button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 10px">Relatório</button><button class="btn" id="cNew" type="button">+ Novo cartão</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
    (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
      return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
@@ -1607,6 +1619,7 @@ $('ceSave').onclick=()=>{const name=$('ceName').value.trim().slice(0,40),close=p
 $('ceCancel').onclick=()=>$('cEd').classList.remove('on');$('cEd').onclick=e=>{if(e.target.id==='cEd')$('cEd').classList.remove('on')};
 $('ceDel').onclick=()=>{if(!CED)return;const snap=JSON.stringify(S);S.cards=S.cards.filter(x=>x.id!==CED);syncCards();save();$('cEd').classList.remove('on');all();toast('Cartão removido (pagamentos já pagos ficam)',()=>{S=JSON.parse(snap)})};
 $('cardsBox').onclick=e=>{if(e.target.id==='cNew')return openCE(null);const ed=e.target.closest('[data-ce]');if(ed)return openCE(+ed.dataset.ce);
+  const rp=e.target.closest('[data-rp]');if(rp)return openRpt(rp.dataset.rp?+rp.dataset.rp:null,CDET?CTAB:'a');
   const cd=e.target.closest('[data-cd]');if(cd){CDET=+cd.dataset.cd;CTAB='a';renderCards();window.scrollTo(0,0);return}
   if(e.target.closest('[data-cb]')){CDET=null;renderCards();return}const ct=e.target.closest('[data-ct]');if(ct){CTAB=ct.dataset.ct;renderCards();return}
   const pp=e.target.closest('[data-pp],[data-pi]');if(pp)return payAct(PAY2,pp);
@@ -1642,6 +1655,117 @@ setTimeout(()=>fetchNotion(false),1500);
 function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c'){renderCards();fetchNotion(false)}}
 $('lSw').onclick=e=>{const b=e.target.closest('[data-lm]');if(b)setLM(b.dataset.lm)};
 setLM(LMODE);
+
+// ===== Relatório de lançamentos dos cartões (PDF / Excel / CSV)
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const pdfTxt=s=>String(s).replace(/[−–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/[^\x20-\xff]/g,'?');
+function tw(s,size,b){const T=b?HB:HW;let w=0;for(const ch of pdfTxt(s)){let c=ch.charCodeAt(0);if(c>127){const base=ch.normalize('NFD')[0].charCodeAt(0);c=base<128?base:110}w+=T[c-32]||556}return w*size/1000}
+function fit(s,size,b,max){s=pdfTxt(s);if(tw(s,size,b)<=max)return s;while(s.length&&tw(s+'...',size,b)>max)s=s.slice(0,-1);return s.trimEnd()+'...'}
+const pesc=s=>pdfTxt(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+const mny=v=>(v<0?'-':'')+money(Math.abs(v));
+const dbr=k=>k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4);
+// dados de um relatório: uma seção por cartão
+function rptData(ids,kind){return (S.cards||[]).filter(c=>ids.includes(c.id)).map(c=>{const oc=openClose(c),close=kind==='f'?prevClose(c,oc):oc,st=addDays(prevClose(c,close),1);
+  const L=cardTx(c).filter(t=>cycOf(c,t.d)===close).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
+  const it=S.items.find(i=>i.card===c.id&&i.close===close),sum=f=>r2c(L.filter(f).reduce((a,t)=>a+t.v,0));
+  const comp=sum(t=>!isPay(t)&&t.v>0&&t.d<=TODAY),prog=sum(t=>!isPay(t)&&t.d>TODAY),est=sum(t=>!isPay(t)&&t.v<0),pag=sum(t=>isPay(t));
+  return{c,close,st,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}})}
+const tipoT=t=>isPay(t)?'Pagamento':t.d>TODAY?'Programada':t.v<0?'Estorno':'Compra';
+// ---------- PDF
+function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,y=0;const now=new Date(),gen=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const T=(x,yy,s,size,b,rgb)=>p.push(`BT ${rgb||'0.1 0.1 0.1'} rg /${b?'F2':'F1'} ${size} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td (${pesc(s)}) Tj ET`);
+  const TR=(xr,yy,s,size,b,rgb)=>T(xr-tw(s,size,b),yy,s,size,b,rgb);
+  const L=(x1,y1,x2,y2,w,g)=>p.push(`${g} G ${w} w ${x1} ${y1.toFixed(2)} m ${x2} ${y2.toFixed(2)} l S`);
+  const RF=(x,yy,w,h,g)=>p.push(`${g} g ${x} ${yy.toFixed(2)} ${w} ${h} re f`);
+  const BOX=(x,yy,s)=>p.push(`0.2 G 0.9 w ${x} ${yy.toFixed(2)} ${s} ${s} re S`);
+  const X={ck:ML+4,dt:ML+26,ds:ML+82,ct:ML+330,vr:W-MR-4};
+  const newPage=()=>{p=[];pages.push(p);y=H-44;T(ML,y,'Relatório de lançamentos dos cartões',15,true);
+    y-=15;T(ML,y,`Libra · ${kind==='f'?'Faturas fechadas':'Faturas abertas'} · gerado em ${gen}`,9,false,'0.4 0.4 0.4');y-=10;L(ML,y,W-MR,y,0.8,0.25);y-=16};
+  const thead=()=>{RF(ML,y-5,W-ML-MR,16,0.93);T(X.ck-1,y,'OK',7.5,true,'0.3 0.3 0.3');T(X.dt,y,'DATA',7.5,true,'0.3 0.3 0.3');T(X.ds,y,'DESCRIÇÃO',7.5,true,'0.3 0.3 0.3');T(X.ct,y,'CATEGORIA',7.5,true,'0.3 0.3 0.3');TR(X.vr,y,'VALOR',7.5,true,'0.3 0.3 0.3');y-=20};
+  const secHead=(d,cont)=>{T(ML,y,d.c.name+(cont?' (continuação)':''),12.5,true);y-=14;
+    T(ML,y,`${kind==='f'?'Fatura fechada':'Fatura aberta'} · ciclo ${dbr(d.st)} a ${dbr(d.close)} · vence ${dbr(d.due)}`,9,false,'0.35 0.35 0.35');y-=18;thead()};
+  D.forEach((d,ix)=>{newPage();secHead(d,false);
+    if(!d.L.length){T(ML,y,'Nenhum lançamento neste ciclo.',10,false,'0.4 0.4 0.4');y-=20}
+    d.L.forEach((t,i)=>{if(y<MB+22){newPage();secHead(d,true)}
+      const g=isPay(t)||t.d>TODAY,col=g?'0.45 0.45 0.45':'0.1 0.1 0.1',suf=isPay(t)?' (pagamento)':t.d>TODAY?' (programada)':'';
+      if(i%2)RF(ML,y-6,W-ML-MR,19,0.975);BOX(X.ck,y-2,9.5);
+      T(X.dt,y,dmc(t.d),9.5,false,col);T(X.ds,y,fit(t.s+suf,9.5,false,X.ct-X.ds-8),9.5,false,col);T(X.ct,y,fit(t.k||'',8.5,false,X.vr-X.ct-70),8.5,false,'0.4 0.4 0.4');
+      TR(X.vr,y,mny(t.v),9.5,!g,t.v<0&&!isPay(t)?'0.05 0.45 0.2':col);y-=19;L(ML,y+13,W-MR,y+13,0.3,0.85)});
+    // resumo: fica inteiro na mesma página
+    const rows=[['Compras',d.comp],['Estornos',d.est],['Total do ciclo',d.tot,1]];if(d.prog)rows.push(['Programadas até o fechamento',d.prog]);if(d.pag)rows.push(['Pagamentos registrados',d.pag]);
+    if(kind==='a'&&d.proj!=null)rows.push(['Projeção da fatura',Math.max(0,d.proj),1]);
+    if(kind==='f'&&d.am!=null){rows.push(['Valor da fatura',d.am,1]);rows.push([Math.abs(d.am-d.tot)<1?'Diferença (confere)':'Diferença: faltam lançamentos',r2c(d.am-d.tot)])}
+    if(d.paid!=null)rows.push(['Pago',d.paid]);
+    const need=rows.length*15+70;if(y-need<MB){newPage();T(ML,y,d.c.name+' (resumo)',12.5,true);y-=22}
+    y-=6;L(ML+290,y+10,W-MR,y+10,0.8,0.25);rows.forEach(([l,v,b])=>{T(ML+296,y,l,9.5,!!b);TR(X.vr,y,mny(v),9.5,!!b);y-=15});
+    y-=26;T(ML,y,'Conferido por: ______________________________        Data: _____/_____/________',9.5,false,'0.3 0.3 0.3')});
+  const n=pages.length;pages.forEach((pg,i)=>{p=pg;L(ML,40,W-MR,40,0.4,0.7);T(ML,28,'Libra · Relatório de lançamentos dos cartões',8,false,'0.5 0.5 0.5');TR(W-MR,28,`Página ${i+1} de ${n}`,8,false,'0.5 0.5 0.5')});
+  // monta o arquivo
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','',`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`,`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`],kids=[];
+  pages.forEach(pg=>{const c=pg.join('\n');objs.push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length} 0 R >>`);kids.push(objs.length)});
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info << /Title (${pesc('Relatório de lançamentos dos cartões')}) /Producer (Libra) >> >>\nstartxref\n${xr}\n%%EOF`;
+  const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}
+// ---------- Excel (.xlsx sem bibliotecas)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zip(files){const te=new TextEncoder(),parts=[],cd=[];let off=0;
+  const h=(n,s)=>{const a=new Uint8Array(n);const v=new DataView(a.buffer);s(v);return a};
+  files.forEach(([name,txt])=>{const nb=te.encode(name),db=te.encode(txt),crc=CRC(db);
+    const lh=h(30,v=>{v.setUint32(0,0x04034b50,1);v.setUint16(4,20,1);v.setUint16(6,0x0800,1);v.setUint16(8,0,1);v.setUint32(14,crc,1);v.setUint32(18,db.length,1);v.setUint32(22,db.length,1);v.setUint16(26,nb.length,1)});
+    parts.push(lh,nb,db);cd.push(h(46,v=>{v.setUint32(0,0x02014b50,1);v.setUint16(4,20,1);v.setUint16(6,20,1);v.setUint16(8,0x0800,1);v.setUint32(16,crc,1);v.setUint32(20,db.length,1);v.setUint32(24,db.length,1);v.setUint16(28,nb.length,1);v.setUint32(42,off,1)}),nb);
+    off+=30+nb.length+db.length});
+  const cdl=cd.reduce((a,b)=>a+b.length,0);parts.push(...cd,h(22,v=>{v.setUint32(0,0x06054b50,1);v.setUint16(8,files.length,1);v.setUint16(10,files.length,1);v.setUint32(12,cdl,1);v.setUint32(16,off,1)}));
+  const out=new Uint8Array(parts.reduce((a,b)=>a+b.length,0));let p=0;parts.forEach(b=>{out.set(b,p);p+=b.length});return out}
+const xesc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xser=k=>{const[y,m,d]=parse(k);return(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+function rptXLSX(D,kind){const col=i=>String.fromCharCode(65+i),sheets=[],names=[];
+  D.forEach((d,si)=>{let r=0;const rows=[];const row=cells=>{r++;rows.push(`<row r="${r}"${cells.ht?` ht="${cells.ht}" customHeight="1"`:''}>`+cells.c.map(([i,v,st,ty])=>{const ref=col(i)+r;
+      if(v==null||v==='')return`<c r="${ref}" s="${st}"/>`;if(ty==='f')return`<c r="${ref}" s="${st}"><f>${xesc(v)}</f></c>`;
+      return typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`}).join('')+'</row>')};
+    row({ht:22,c:[[0,d.c.name+' · '+(kind==='f'?'Fatura fechada':'Fatura aberta'),1]]});
+    row({c:[[0,`Ciclo ${dbr(d.st)} a ${dbr(d.close)} · vence ${dbr(d.due)} · gerado pelo Libra em ${dbr(TODAY)}`,10]]});row({c:[]});
+    row({ht:20,c:['Conferido','Data','Descrição','Categoria','Tipo','Valor'].map((h,i)=>[i,h,2])});const h0=r+1;
+    d.L.forEach(t=>row({ht:20,c:[[0,'☐',6],[1,xser(t.d),4],[2,t.s,t.d>TODAY||isPay(t)?7:3],[3,t.k||'',7],[4,tipoT(t),7],[5,t.v,5]]}));const h1=Math.max(h0,r);
+    row({c:[]});
+    const fr=(l,f,b)=>{r++;rows.push(`<row r="${r}"><c r="E${r}" s="${b?8:3}" t="inlineStr"><is><t>${xesc(l)}</t></is></c><c r="F${r}" s="${b?9:5}"><f>${xesc(f)}</f></c></row>`)};
+    fr('Compras',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Compra")`);fr('Estornos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Estorno")`);fr('Total do ciclo',`F${r-1}+F${r}`,1);
+    if(d.prog)fr('Programadas',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Programada")`);if(d.pag)fr('Pagamentos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Pagamento")`);
+    if(kind==='f'&&d.am!=null){const tr=r-(d.prog?1:0)-(d.pag?1:0);r++;rows.push(`<row r="${r}"><c r="E${r}" s="8" t="inlineStr"><is><t>Valor da fatura</t></is></c><c r="F${r}" s="9"><v>${d.am}</v></c></row>`);fr('Diferença',`F${r}-F${tr}`)}
+    if(d.paid!=null){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>Pago</t></is></c><c r="F${r}" s="5"><v>${d.paid}</v></c></row>`)}
+    r+=2;rows.push(`<row r="${r}"><c r="A${r}" s="10" t="inlineStr"><is><t>Conferido por: ______________________   Data: ____/____/______</t></is></c></row>`);
+    sheets.push(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="40" customWidth="1"/><col min="4" max="4" width="28" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.7" header="0.3" footer="0.3"/><pageSetup orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L${xesc(d.c.name)}&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter></worksheet>`);
+    let nmS=d.c.name.replace(/[\[\]:*?\/\\']/g,'').slice(0,28)||'Cartão';while(names.includes(nmS))nmS=nmS.slice(0,26)+si;names.push(nmS)});
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xesc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${names.map((n,i)=>`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xesc(n)}'!$4:$4</definedName>`).join('')}</definedNames></workbook>`;
+  const st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00;-&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><sz val="14"/><name val="Segoe UI Symbol"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="11"><xf/><xf fontId="2" applyFont="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"><alignment vertical="center"/></xf><xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf><xf fontId="4" borderId="1" applyFont="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf fontId="3" borderId="1" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf><xf fontId="1" applyFont="1"/><xf fontId="1" numFmtId="164" applyFont="1" applyNumberFormat="1"/><xf fontId="3" applyFont="1"/></cellXfs></styleSheet>`;
+  return zip([['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',wb],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',st],...sheets.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x])])}
+// ---------- CSV
+function rptCSV(D){const q=v=>{v=String(v);return/[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const L=[['Conferido','Data','Cartão','Fatura (fechamento)','Descrição','Categoria','Tipo','Valor']];
+  D.forEach(d=>d.L.forEach(t=>L.push(['☐',t.d,d.c.name,d.close,t.s,t.k||'',tipoT(t),t.v.toFixed(2)])));
+  return '﻿'+L.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n'}
+// ---------- salvar arquivo
+async function saveFile(fn,data,mime){
+  if(window.claude&&claude.use){if(!DLS){try{DLS=await claude.use('downloads')}catch(e){}}
+    if(DLS){try{await DLS.save({filename:fn,data});return toast('Relatório salvo')}catch(e){const c=e&&e.code;if(c==='declined')return toast('Cancelado');if(c==='rate_limited')return toast('Aguarde um instante e tente de novo');
+      if(c==='host_unavailable')return toast('Este app não salva arquivos: abra o Libra no navegador');return toast('Não deu para salvar aqui')}}}
+  try{const u=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Relatório salvo em Downloads')}
+  catch(e){toast('Não deu para salvar o relatório')}}
+function openRpt(cid,kind){const cs=S.cards||[];if(!cs.length)return toast('Cadastre um cartão primeiro');if(!cs.some(c=>cardTx(c).length))return toast('Ainda não há lançamentos do Notion');
+  $('rpC').innerHTML='<option value="all">Todos os cartões</option>'+cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('rpC').value=cid?String(cid):'all';
+  document.querySelector(`[name=rpk][value="${kind==='f'?'f':'a'}"]`).checked=true;$('rpt').classList.add('on')}
+$('rpCancel').onclick=()=>$('rpt').classList.remove('on');$('rpt').onclick=e=>{if(e.target.id==='rpt')$('rpt').classList.remove('on')};
+$('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=>c.id):[+v],kind=document.querySelector('[name=rpk]:checked').value,fmt=document.querySelector('[name=rpf]:checked').value;
+  const D=rptData(ids,kind);if(!D.length)return toast('Nada para gerar');const nmf=(v==='all'?'cartoes':nnm(D[0].c.name))+'-'+(kind==='f'?'fechada':'aberta')+'-'+TODAY;
+  $('rpt').classList.remove('on');
+  if(fmt==='pdf')saveFile(`libra-${nmf}.pdf`,rptPDF(D,kind),'application/pdf');
+  else if(fmt==='xlsx')saveFile(`libra-${nmf}.xlsx`,rptXLSX(D,kind),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  else saveFile(`libra-${nmf}.csv`,rptCSV(D),'text/csv')};
 
 // ===== Sincronização via Supabase (dados criptografados de ponta a ponta)
 var SYAPPLY=false,SYT=null,SYBUSY=false,SYK=null,SYSTATE='',SYMODE='';
