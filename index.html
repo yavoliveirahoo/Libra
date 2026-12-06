@@ -457,7 +457,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v44</p>
+    <p class="note">Versão do app: v45</p>
   </div>
 </section>
 </main>
@@ -1483,14 +1483,17 @@ function closings(c,from,to){const out=[];let[y,m]=parse(from);m--;if(m<1){m=12;
   for(let n=0;n<40;n++){const k=ymd(y,m,Math.min(c.close,dim(y,m)));if(k>to)break;out.push(k);m++;if(m>12){m=1;y++}}return out}
 const itemPaid=i=>(i.paid||[]).length>0;
 const openClose=c=>closings(c,TODAY,addDays(TODAY,40)).find(k=>k>=TODAY);
-function cardEst(c,close){if(c.nt&&c.nt.v>0&&close===openClose(c)){// saldo do Notion menos faturas fechadas ainda não pagas (elas estão dentro do saldo)
-    const prev=S.items.filter(i=>i.card===c.id&&i.close<close&&!itemPaid(i)&&(c.amounts||{})[i.close]!=null).reduce((t,i)=>t+c.amounts[i.close],0);const v=r2c(c.nt.v-prev);if(v>0)return v}const ks=Object.keys(c.amounts||{}).filter(k=>k<close).sort().slice(-3);
-  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+c.amounts[k],0)/ks.length);return +c.estVal||0}
+// Notion = valor da última fatura FECHADA (fechamento antes do dia em que o Fred atualizou)
+const ntClose=c=>c.nt&&c.nt.v>0?closings(c,addDays(c.nt.d,-40),c.nt.d).filter(k=>k<c.nt.d).pop():null;
+function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;return close===ntClose(c)?c.nt.v:null}
+function cardEst(c,close){const am={...(c.amounts||{})},nk=ntClose(c);if(nk&&am[nk]==null)am[nk]=c.nt.v;
+  const ks=Object.keys(am).filter(k=>k<close).sort().slice(-3);
+  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+am[k],0)/ks.length);return +c.estVal||0}
 function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!itemPaid(i))){S.items=S.items.filter(i=>!i.card||itemPaid(i));return true}return false}
   let ch=false;const until=addDays(TODAY,400);
   S.cards.forEach(c=>{const want=new Set();
     closings(c,S.start,until).forEach(close=>{const due=dueFor(c,close);if(due<S.start||(c.after&&due<=c.after))return;
-      const amt=(c.amounts||{})[close],v=amt!=null?amt:cardEst(c,close);if(!(v>0))return;want.add(close);
+      const amt=amtOf(c,close),v=amt!=null?amt:cardEst(c,close);if(!(v>0))return;want.add(close);
       let it=S.items.find(i=>i.card===c.id&&i.close===close);
       if(!it){S.items.push({id:newId(),tipo:'d',desc:c.name,val:r2c(v),date:due,bank:c.bank,rec:'1',card:c.id,close,...(amt==null?{est:true}:{})});ch=true;return}
       if(itemPaid(it))return;const nv=r2c(v);
@@ -1498,19 +1501,19 @@ function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!i
     const n0=S.items.length;S.items=S.items.filter(i=>i.card!==c.id||want.has(i.close)||itemPaid(i));if(S.items.length!==n0)ch=true});
   const ids=new Set(S.cards.map(c=>c.id)),n1=S.items.length;S.items=S.items.filter(i=>!i.card||ids.has(i.card)||itemPaid(i));if(S.items.length!==n1)ch=true;
   return ch}
-function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||((c.amounts||{})[close]!=null))return;
+function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||amtOf(c,close)!=null)return;
   const due=dueFor(c,close);if(due<TODAY||(c.after&&due<=c.after)||due<S.start)return;const it=S.items.find(i=>i.card===c.id&&i.close===close);if(it&&itemPaid(it))return;out.push({c,close,due})}));return out}
 function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date));return{cur:it[0],nxt:it[1]}}
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
   ${ntPend(p)}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura" data-pv="${ix}" value="${ntFresh(p)?p.c.nt.v:''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
-const ntFresh=p=>p.c.nt&&p.c.nt.v>0&&p.c.nt.d>=p.close&&p.c.nt.d<=addDays(p.close,1);
-const ntPend=p=>!p.c.nt?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
+const ntFresh=p=>false;
+const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 let PEND2=[];
 function renderCards(){PEND2=cardPending();const cs=S.cards||[];
   $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><button class="btn" id="cNew" type="button">+ Novo cartão</button></div>${pendHTML(PEND2)}`+
-   (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?`<span class="ctag op">aberta · ${c.nt&&c.nt.v>0&&cur.close===openClose(c)?'Notion '+dmc(c.nt.d):'estimativa'}</span>`:'<span class="ctag cl">fechada</span>'):'';
+   (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
      return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
       ${cur?`<div class="cl2"><span>Próxima fatura · vence <b>${dmc(cur.date)}</b>${cur.est?'':' · fechou '+dmc(cur.close)}</span><b>${money(cur.val)}</b></div>`:''}
