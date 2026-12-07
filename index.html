@@ -462,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v50.1</p>
+    <p class="note">Versão do app: v50.2</p>
   </div>
 </section>
 </main>
@@ -1570,7 +1570,7 @@ function payAct(list,el){const[ix,b]=(el.dataset.pp||el.dataset.pi+':').split(':
   if(el.dataset.pi!=null){S.ntIgn=(S.ntIgn||[]).concat(p.t.i).slice(-200);save();all();return toast('Pagamento ignorado',()=>{S=JSON.parse(snap)})}
   const it=S.items.find(i=>i.id===p.it.id);if(!it)return;Object.assign(it,{val:r2c(-p.t.v),date:p.t.d,bank:b,paid:[p.t.d]});delete it.ov;save();all();
   toast(`✓ Fatura do ${p.c.name} paga: ${money(-p.t.v)}`,()=>{S=JSON.parse(snap)})}
-let PAY2=[],CDET=null,CTAB='a';
+let PAY2=[],CDET=null,CTAB='a',HIST=null,REC=null;
 function txRows(L){const by={};L.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
   return Object.keys(by).map(d=>{const g=by[d],tot=g.filter(t=>!isPay(t)).reduce((s,t)=>s+t.v,0);
     return `<div class="txd"><span>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${money(tot)}</span></div>`+g.map(t=>`<div class="txr${t.d>TODAY?' fut':''}"><span>${esc(t.s)}${t.d>TODAY?' <span class="tag">programada</span>':''}${isPay(t)?' <span class="tag">pagamento</span>':''}${t.k&&!isPay(t)?` <small>${esc(t.k)}</small>`:''}</span><b class="${t.v<0?'pos':''}">${t.v<0?'−'+money(-t.v):money(t.v)}</b></div>`).join('')}).join('')||'<p class="note">Nenhum lançamento neste período.</p>'}
@@ -1683,7 +1683,7 @@ $('ntOff').onclick=()=>{delete S.notion;(S.cards||[]).forEach(c=>delete c.nt);sy
 setTimeout(()=>fetchNotion(false),1500);
 function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c'){renderCards();fetchNotion(false)}}
 $('lSw').onclick=e=>{const b=e.target.closest('[data-lm]');if(b)setLM(b.dataset.lm)};
-setLM(LMODE);
+setTimeout(()=>setLM(LMODE),0); // depois de todo o script carregar
 
 // ===== Relatório de lançamentos dos cartões (PDF / Excel / CSV)
 const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -1798,10 +1798,9 @@ $('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=
 
 // ===== Histórico de faturas (só leitura) e conferência pela fatura em PDF
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const mesAno=k=>{const m=new Date(k+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');return m[0].toUpperCase()+m.slice(1)};
-const cycRaw=(c,close)=>r2c(cardTx(c).filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0));
-const nextClose=(c,close)=>closings(c,addDays(close,1),addDays(close,45)).find(k=>k>close);
-let HIST=null,REC=null;
+function mesAno(k){const m=new Date(k+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');return m[0].toUpperCase()+m.slice(1)}
+function cycRaw(c,close){return r2c(cardTx(c).filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0))}
+function nextClose(c,close){return closings(c,addDays(close,1),addDays(close,45)).find(k=>k>close)}
 function histCloses(c){const T=cardTx(c),first=[S.start,'2026-01-01',...T.map(t=>t.d)].sort()[0],oc=openClose(c),out=[];let k=prevClose(c,oc);
   while(k&&k>=addDays(first,-31)&&out.length<36){out.push(k);k=prevClose(c,k)}return out}
 function histHTML(){const cs=S.cards||[],c=cs.find(x=>x.id===HIST.cid)||cs[0];if(!c){HIST=null;return''}HIST.cid=c.id;
