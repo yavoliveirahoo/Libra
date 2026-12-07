@@ -213,8 +213,6 @@ h3{margin:22px 0 6px;font-size:20px}
 .txd{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.txd:first-child{border-top:0;margin-top:0;padding-top:0}
 .rck{align-items:center;cursor:pointer;gap:10px}.rck input{width:20px;height:20px;min-height:0;flex:none;margin:0}
 .txr{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}.txr small{font-size:11px;color:var(--mute)}.txr.fut{opacity:.6}.txr b{white-space:nowrap;font-weight:600}.txr b.pos{color:var(--ok,#1a7f37)}
-@media(max-width:999px){#cal{position:relative;max-height:calc(100dvh - 160px);overflow-y:auto;overscroll-behavior:contain;border-radius:12px}}
-.gohoje{position:fixed;right:16px;bottom:88px;z-index:30;border:0;border-radius:20px;padding:8px 16px;font:700 14px Figtree,sans-serif;background:var(--ink);color:var(--bg);box-shadow:0 2px 8px #0003;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
 .note{color:var(--mute);font-size:13px}
@@ -319,7 +317,6 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="seg" style="margin:4px 0 10px"><label><input type="checkbox" id="showAll"> Mostrar dias sem movimento</label><label><input type="checkbox" id="noPrev"> Ocultar prévias</label></div>
   <p class="swhint">Dica: deslize um lançamento para a direita para marcar ✓ pago (ou desmarcar).</p>
   <div id="cal" class="cards"></div>
-  <button type="button" id="goHoje" class="gohoje" hidden>↓ Hoje</button>
   <div id="desk" class="desk">
     <div class="dtop" id="dTop"></div>
     <form class="dnew" id="dNew" autocomplete="off">
@@ -465,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v52</p>
+    <p class="note">Versão do app: v51</p>
   </div>
 </section>
 </main>
@@ -722,9 +719,7 @@ function renderCal(){
       return `<div class="bk"><div class="bl"><i class="dot ${b}"></i>${nm(b)}<span class="vals">${isT?`<span class="rv">real agora <b>${money(REALNOW[b])}</b></span>`:''}</span></div>${x.it[b].map(i=>itemRow2(i,b)).join('')}<div class="pfoot pv2"><span>${isT?'prévia fim do dia':'prévia'}</span><b class="${c}">${money(v)}</b></div></div>`};
     h+=`<div class="day${isT?' now':''}${stc}" ${isT?'id="hoje"':''}><div class="dh"><span class="dn">${pad(d)}</span><span class="wd">${wd}${isT?' · hoje':''}${stt}</span></div>${B.map(blk).join('')}</div>`;
   }
-  const cal=$('cal'),mk=vy+'-'+vm,st0=cal.scrollTop;
-  cal.innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
-  if(MOB()){if(CALK!==mk||CALJ){CALK=mk;CALJ=false;requestAnimationFrame(()=>calToHoje(false))}else cal.scrollTop=st0;requestAnimationFrame(hojeBtn)}
+  $('cal').innerHTML=h||'<p class="note">Nenhum movimento neste mês.</p>';
   renderDesk(days,alerts,start,end);
 }
 // lançamentos do dia, sem repetir a transferência nas duas contas
@@ -1082,15 +1077,6 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   else if(act==='one'){editOne(i,orig,val,date,bank);msg='Alterado só nesta data'}
   else if(act==='fwd'){editFwd(i,orig,val,date,bank);msg='Alterado daqui em diante'}
   save();closeDlg();all();toast(msg,undoFn)};
-// celular: o calendário rola sozinho e abre no dia de hoje
-var CALK=null,CALJ=false;function MOB(){return !matchMedia('(min-width:1000px)').matches}
-function calToHoje(smooth){const cal=$('cal'),h=document.getElementById('hoje');cal.scrollTo({top:h?Math.max(0,relTop(h,cal)-4):0,behavior:smooth?'smooth':'auto'});hojeBtn()}
-function relTop(h,cal){let t=0,e=h;while(e&&e!==cal){t+=e.offsetTop;e=e.offsetParent;if(e&&e!==cal&&!cal.contains(e))return h.getBoundingClientRect().top-cal.getBoundingClientRect().top+cal.scrollTop}return t}
-function hojeBtn(){const cal=$('cal'),h=document.getElementById('hoje'),b=$('goHoje');if(!b)return;const cur=vy+'-'+vm===TODAY.slice(0,4)*1+'-'+TODAY.slice(5,7)*1;
-  let show=!cur;if(cur&&h&&MOB()){const t=relTop(h,cal)-cal.scrollTop;show=t<-h.offsetHeight||t>cal.clientHeight-20}
-  b.hidden=!MOB()||!$('sCal').classList.contains('on')||!show||!(cal.getBoundingClientRect().top<innerHeight&&cal.getBoundingClientRect().bottom>0)}
-$('cal').addEventListener('scroll',hojeBtn,{passive:true});addEventListener('scroll',hojeBtn,{passive:true});
-$('goHoje').onclick=()=>{const cur=vy+'-'+vm===TODAY.slice(0,4)*1+'-'+TODAY.slice(5,7)*1;if(!cur){vy=+TODAY.slice(0,4);vm=+TODAY.slice(5,7);CALJ=true;all()}else calToHoje(true);$('cal').scrollIntoView({block:'start',behavior:'smooth'})};
 $('cal').onclick=e=>{const x=e.target.closest('[data-id]');if(!x)return;if(e.target.closest('[data-pay]'))return togglePaid(+x.dataset.id,x.dataset.o,x.dataset.dt);openDlg(+x.dataset.id,x.dataset.o)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DL)closeDlg()});
 // ===== Previsão: gráfico (7), E se (8), Meta (9)
