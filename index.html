@@ -462,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v50.2</p>
+    <p class="note">Versão do app: v50.3</p>
   </div>
 </section>
 </main>
@@ -1517,7 +1517,7 @@ function cycSum(c,close){if(close>=TODAY||typeof cardTx!=='function')return null
 const refOf=(c,close)=>{const a=(c.amounts||{})[close];if(a!=null)return{v:a,src:'digitado'};return close===ntClose(c)?{v:c.nt.v,src:'Notion'}:null};
 function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);if(s!=null)return s;return close===ntClose(c)?c.nt.v:null}
 function cardEst(c,close){const b=baseEst(c,close),x=txEst(c,close,b);return x!=null?x:b}
-function baseEst(c,close){const am={...(c.amounts||{})},nk=ntClose(c);if(nk&&am[nk]==null)am[nk]=c.nt.v;
+function baseEst(c,close){const am={...(c.amounts||{})};let k=close;for(let i=0;i<4;i++){k=prevClose(c,k);if(!k)break;if(k<TODAY&&am[k]==null){const v=amtOf(c,k);if(v!=null)am[k]=v}}
   const ks=Object.keys(am).filter(k=>k<close).sort().slice(-3);
   if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+am[k],0)/ks.length);return +c.estVal||0}
 function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!itemPaid(i))){S.items=S.items.filter(i=>!i.card||itemPaid(i));return true}return false}
