@@ -211,6 +211,7 @@ h3{margin:22px 0 6px;font-size:20px}
 .cmet{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmet>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid}.cmet small{font-size:12px;color:var(--mute)}.cmet b{font-size:19px}
 .cbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.cbar i{display:block;height:100%;background:#1D7BE0;border-radius:3px}
 .txd{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.txd:first-child{border-top:0;margin-top:0;padding-top:0}
+.rck{align-items:center;cursor:pointer;gap:10px}.rck input{width:20px;height:20px;min-height:0;flex:none;margin:0}
 .txr{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}.txr small{font-size:11px;color:var(--mute)}.txr.fut{opacity:.6}.txr b{white-space:nowrap;font-weight:600}.txr b.pos{color:var(--ok,#1a7f37)}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:inherit;font:800 15px Figtree,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
@@ -461,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v48</p>
+    <p class="note">Versão do app: v50</p>
   </div>
 </section>
 </main>
@@ -535,6 +536,7 @@ h3{margin:22px 0 6px;font-size:20px}
     <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="csv"><span>CSV</span></label></div>
   <div class="row"><button class="btn pri" id="rpGo" type="button">Gerar</button><button class="btn" id="rpCancel" type="button">Cancelar</button></div>
 </div></div>
+<input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
 <div id="toast"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -595,9 +597,11 @@ function sanitize(o){
   if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
     if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
-      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
   if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
   if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40),...(isD(x.f)?{f:x.f}:{})}))}}
+  if(o.txo&&typeof o.txo==='object'){out.txo={};Object.keys(o.txo).slice(-2000).forEach(k=>{const x=o.txo[k];if(!x||typeof x!=='object')return;const y={};if(isD(x.f))y.f=x.f;if(Number.isFinite(num(x.v)))y.v=Math.round(num(x.v)*100)/100;if(x.x===1)y.x=1;if(Object.keys(y).length)out.txo[str(k,80)]=y})}
+  if(Array.isArray(o.ntx))out.ntx=o.ntx.slice(-500).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))).map(x=>({i:str(x.i,40),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k||'',40),...(isD(x.f)?{f:x.f}:{})}));
   if(Array.isArray(o.ntIgn))out.ntIgn=o.ntIgn.filter(x=>typeof x==='string').slice(-200).map(x=>x.slice(0,80));
   const sy=o.sync;if(sy&&typeof sy==='object'&&typeof sy.url==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(sy.url)&&typeof sy.key==='string'&&sy.key.length<=600&&/^[\w.-]+$/.test(sy.key)
     &&typeof sy.id==='string'&&/^[0-9a-f]{64}$/.test(sy.id)&&typeof sy.kraw==='string'&&/^[A-Za-z0-9+/=]{40,48}$/.test(sy.kraw)){
@@ -1524,19 +1528,19 @@ function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!i
     const n0=S.items.length;S.items=S.items.filter(i=>i.card!==c.id||want.has(i.close)||itemPaid(i));if(S.items.length!==n0)ch=true});
   const ids=new Set(S.cards.map(c=>c.id)),n1=S.items.length;S.items=S.items.filter(i=>!i.card||ids.has(i.card)||itemPaid(i));if(S.items.length!==n1)ch=true;
   return ch}
-function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||amtOf(c,close)!=null)return;
+function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||(c.amounts||{})[close]!=null)return;
   const due=dueFor(c,close);if(due<TODAY||(c.after&&due<=c.after)||due<S.start)return;const it=S.items.find(i=>i.card===c.id&&i.close===close);if(it&&itemPaid(it))return;out.push({c,close,due})}));return out}
 function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date));return{cur:it[0],nxt:it[1]}}
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
-  ${ntPend(p)}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura" data-pv="${ix}" value="${ntFresh(p)?p.c.nt.v:''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+  ${(()=>{const v=cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close);return v?`<span class="note" style="margin:0">Qual o valor da fatura real? O Libra somou ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${(cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close))||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
 const ntFresh=p=>false;
 const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 // --- lançamentos dos cartões (Fred → Notion → /lancamentos)
 const isPay=t=>t.v<0&&/pagamento|payment/i.test(t.k+' '+t.s);
 const recNm=s=>nnm(String(s).replace(/\s*\d+\s*\/\s*\d+\s*$/,''));
-function cardTx(c){const L=(S.ntl&&S.ntl.d)||[],a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
+function cardTx(c){const ov=S.txo||{},L=[...((S.ntl&&S.ntl.d)||[]),...(S.ntx||[])].map(t=>ov[t.i]?{...t,...ov[t.i]}:t).filter(t=>!t.x),a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
 const cycOf=(c,d)=>closings(c,d,addDays(d,40)).find(k=>k>=d);
 // em qual fatura a compra cai: coluna "Fatura" do Notion, senão a data da compra — compras no dia do fechamento ou na véspera vão para a próxima
 function txCyc(c,t){if(t.f){const k=cycOf(c,addDays(t.f,-3));if(k)return k}const k=cycOf(c,t.d);return dayN(t.d,k)<=1?cycOf(c,addDays(k,1)):k}
@@ -1577,7 +1581,7 @@ function detHTML(c){const T=cardTx(c),oc=openClose(c),pc=prevClose(c,oc),st=addD
   let body='';
   if(CTAB==='a')body=txRows(cy);
   else if(CTAB==='f'){const it=S.items.find(i=>i.card===c.id&&i.close===pc),am=amtOf(c,pc);
-    body=`<div class="cl2"><span>Fechou ${dmc(pc)}${it?' · vence '+dmc(it.date):''}</span><b>${am!=null?money(am):'—'}</b></div>`+
+    const mi=misOf(c);body=(mi&&mi.close===pc?misHTML(c,mi):'')+((c.amounts||{})[pc]==null&&pc<TODAY?`<div class="row" style="margin-bottom:6px"><input type="number" step="0.01" min="0.01" inputmode="decimal" id="rvIn" placeholder="Valor da fatura real"><button class="btn" type="button" data-rv="${c.id}:${pc}">Conferir</button></div>`:'')+`<div class="cl2"><span>Fechou ${dmc(pc)}${it?' · vence '+dmc(it.date):''}</span><b>${am!=null?money(am):'—'}</b></div>`+
       (it&&itemPaid(it)?`<div class="cl2"><span>Pago em ${dmc(it.date)}</span><b>${money(it.val)}</b></div>`:'')+T.filter(t=>isPay(t)&&t.d>pc&&t.d<=addDays(pc,45)).map(t=>`<div class="cl2 note" style="margin:0"><span>Pagamento visto no Notion · ${dmc(t.d)}</span><span>${money(-t.v)}</span></div>`).join('')+
       confHTML(c,pc)+txRows(T.filter(t=>txCyc(c,t)===pc))}
   else{const m={};cy.filter(t=>!isPay(t)).forEach(t=>{const k=t.k||'Sem categoria';m[k]=(m[k]||0)+t.v});const ks=Object.keys(m).sort((a,b)=>m[b]-m[a]),mx=Math.max(1,...ks.map(k=>m[k]));
@@ -1589,10 +1593,11 @@ function detHTML(c){const T=cardTx(c),oc=openClose(c),pc=prevClose(c,oc),st=addD
   <div class="ccard" style="gap:2px">${body}</div>${CTAB!=='k'?`<button class="btn" type="button" data-rp="${c.id}">Relatório desta fatura (PDF, Excel ou CSV)</button>`:''}`}
 let PEND2=[];
 function renderCards(){PEND2=cardPending();PAY2=payPending();const cs=S.cards||[];
+  if(REC){$('cardsBox').innerHTML=recHTML();return}if(HIST){$('cardsBox').innerHTML=histHTML();return}
   const dc=CDET&&cs.find(c=>c.id===CDET);if(dc){$('cardsBox').innerHTML=payHTML(PAY2.filter(p=>p.c.id===dc.id))+detHTML(dc);return}CDET=null;
-  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px"><button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 10px">Relatório</button><button class="btn" id="cNew" type="button">+ Novo cartão</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
+  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px">${cs.length?'<button class="btn" type="button" data-hi aria-label="Histórico de faturas" title="Histórico de faturas" style="min-height:36px;padding:2px 9px">🕘</button>':''}<button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 10px">Relatório</button><button class="btn" id="cNew" type="button">+ Novo cartão</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
    (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
-     return `<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
+     const mi=misOf(c);return `${mi?misHTML(c,mi):''}<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
       ${(()=>{const T=cardTx(c);if(!T.length)return'';const oc=openClose(c),cy=T.filter(t=>txCyc(c,t)===oc&&!isPay(t)),p=r2c(cy.filter(t=>t.d<=TODAY).reduce((a,t)=>a+t.v,0)),lim=c.nt&&c.nt.lim,pct=lim?Math.min(100,Math.round(p/lim*100)):0;
         return `<div class="cl2"><span>Aberta até agora · ${cy.filter(t=>t.d<=TODAY).length} compras · fecha ${dmc(oc)}</span><b>${money(p)}</b></div>${lim?`<div class="cbar"><i style="width:${pct}%"></i></div>`:''}<button class="btn" type="button" data-cd="${c.id}" style="min-height:32px;font-size:13px">Ver lançamentos ›</button>`})()}
@@ -1625,7 +1630,20 @@ $('ceSave').onclick=()=>{const name=$('ceName').value.trim().slice(0,40),close=p
   syncCards();save();$('cEd').classList.remove('on');all();toast(CED?'Cartão atualizado':'Cartão criado: pagamentos gerados',()=>{S=JSON.parse(snap)})};
 $('ceCancel').onclick=()=>$('cEd').classList.remove('on');$('cEd').onclick=e=>{if(e.target.id==='cEd')$('cEd').classList.remove('on')};
 $('ceDel').onclick=()=>{if(!CED)return;const snap=JSON.stringify(S);S.cards=S.cards.filter(x=>x.id!==CED);syncCards();save();$('cEd').classList.remove('on');all();toast('Cartão removido (pagamentos já pagos ficam)',()=>{S=JSON.parse(snap)})};
-$('cardsBox').onclick=e=>{if(e.target.id==='cNew')return openCE(null);const ed=e.target.closest('[data-ce]');if(ed)return openCE(+ed.dataset.ce);
+$('cardsBox').addEventListener('change',e=>{if(e.target.id==='hiC'){HIST={cid:+e.target.value};renderCards()}else if(e.target.id==='hiK'){HIST.close=e.target.value;renderCards()}
+  else if(e.target.dataset.rs){REC.sel[e.target.dataset.rs]=e.target.checked?1:0;renderCards()}});
+let PDFT=null;$('pdfIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&PDFT)importPdf(PDFT.cid,PDFT.close,f)};
+$('cardsBox').onclick=e=>{
+  if(e.target.closest('[data-hi]')){HIST={cid:(S.cards[0]||{}).id};CDET=null;renderCards();window.scrollTo(0,0);return}
+  if(e.target.closest('[data-hb]')){HIST=null;renderCards();return}
+  if(e.target.closest('[data-qb]')){REC=null;renderCards();return}
+  const rpd=e.target.closest('[data-rpdf]');if(rpd){const[a,b]=rpd.dataset.rpdf.split(':');PDFT={cid:+a,close:b};loadPdfJs().catch(()=>{});$('pdfIn').click();return}
+  const rig=e.target.closest('[data-rign]');if(rig){const[a,b]=rig.dataset.rign.split(':'),c=S.cards.find(x=>x.id===+a);if(c){c.ign={...(c.ign||{}),[b]:1};save();renderCards();toast('Diferença ignorada')}return}
+  const rv=e.target.closest('[data-rv]');if(rv){const[a,b]=rv.dataset.rv.split(':'),c=S.cards.find(x=>x.id===+a),v=Math.round(parseFloat($('rvIn').value)*100)/100;if(!(v>0))return toast('Digite o valor da fatura real');
+    c.amounts={...(c.amounts||{}),[b]:v};syncCards();save();all();const raw=cycRaw(c,b);toast(Math.abs(raw-v)<0.01?'✓ Fatura conferida':'A fatura não bateu: veja o aviso');return}
+  if(e.target.closest('[data-qa]')){const snap=JSON.stringify(S);recApply(REC,REC.sel);const c=REC.c;REC=null;all();renderCards();const m=misOf(S.cards.find(x=>x.id===c.id));toast(m?'Acertos aplicados, mas ainda falta '+money(Math.abs(m.dif)):'✓ Acertos aplicados: fatura conferida',()=>{S=JSON.parse(snap)});return}
+  if(e.target.closest('[data-qf]')){const t=fredMsg(REC,REC.sel);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Mensagem copiada: cole no Fred'),()=>{prompt('Copie a mensagem:',t)});return}
+if(e.target.id==='cNew')return openCE(null);const ed=e.target.closest('[data-ce]');if(ed)return openCE(+ed.dataset.ce);
   const rp=e.target.closest('[data-rp]');if(rp)return openRpt(rp.dataset.rp?+rp.dataset.rp:null,CDET?CTAB:'a');
   const cd=e.target.closest('[data-cd]');if(cd){CDET=+cd.dataset.cd;CTAB='a';renderCards();window.scrollTo(0,0);return}
   if(e.target.closest('[data-cb]')){CDET=null;renderCards();return}const ct=e.target.closest('[data-ct]');if(ct){CTAB=ct.dataset.ct;renderCards();return}
@@ -1645,7 +1663,7 @@ async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)ret
     else if(!Array.isArray(j))err='Resposta inesperada da função.';
     else{let hit=0;(S.cards||[]).forEach(c=>{const a=nnm(c.name),row=j.find(x=>x&&x.cartao&&(nnm(x.cartao).includes(a)||a.includes(nnm(x.cartao))));
         if(row&&typeof row.fatura_atual==='number'&&row.fatura_atual>=0){hit++;c.nt={...(typeof row.limite==='number'&&row.limite>0?{lim:Math.round(row.limite*100)/100}:{}),v:Math.round(row.fatura_atual*100)/100,d:/^\d{4}-\d{2}-\d{2}$/.test(row.atualizado_em||'')?row.atualizado_em:TODAY}}});
-      let nl=0;try{const r2=await fetch(n.url.replace(/\/cartoes$/,'/lancamentos')+'?dias=120',{cache:'no-store'});const j2=await r2.json().catch(()=>null);
+      let nl=0;try{const r2=await fetch(n.url.replace(/\/cartoes$/,'/lancamentos')+'?dias=400',{cache:'no-store'});const j2=await r2.json().catch(()=>null);
         if(r2.ok&&j2&&Array.isArray(j2.lancamentos)){S.ntl={t:Date.now(),since:/^\d{4}-\d{2}-\d{2}$/.test(j2.desde||'')?j2.desde:addDays(TODAY,-120),
           d:j2.lancamentos.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number').slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40),...(/^\d{4}-\d{2}-\d{2}$/.test(x.fatura||'')?{f:x.fatura}:{})}))};nl=S.ntl.d.length}}catch(e2){}
       if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões · ${nl} lançamentos`)}}
@@ -1773,6 +1791,106 @@ $('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=
   if(fmt==='pdf')saveFile(`libra-${nmf}.pdf`,rptPDF(D,kind),'application/pdf');
   else if(fmt==='xlsx')saveFile(`libra-${nmf}.xlsx`,rptXLSX(D,kind),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   else saveFile(`libra-${nmf}.csv`,rptCSV(D),'text/csv')};
+
+// ===== Histórico de faturas (só leitura) e conferência pela fatura em PDF
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesAno=k=>{const m=new Date(k+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');return m[0].toUpperCase()+m.slice(1)};
+const cycRaw=(c,close)=>r2c(cardTx(c).filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0));
+const nextClose=(c,close)=>closings(c,addDays(close,1),addDays(close,45)).find(k=>k>close);
+let HIST=null,REC=null;
+function histCloses(c){const T=cardTx(c),first=[S.start,'2026-01-01',...T.map(t=>t.d)].sort()[0],oc=openClose(c),out=[];let k=prevClose(c,oc);
+  while(k&&k>=addDays(first,-31)&&out.length<36){out.push(k);k=prevClose(c,k)}return out}
+function histHTML(){const cs=S.cards||[],c=cs.find(x=>x.id===HIST.cid)||cs[0];if(!c){HIST=null;return''}HIST.cid=c.id;
+  const ks=histCloses(c);if(!ks.includes(HIST.close))HIST.close=ks[0];const k=HIST.close;
+  const head=`<div class="chd"><button class="btn" type="button" data-hb style="min-height:34px;padding:2px 12px">←</button><b style="flex:1;margin-left:10px">Histórico de faturas</b><span class="note" style="margin:0">só leitura</span></div>
+  <div class="row"><label>Cartão<select id="hiC">${cs.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label>Fatura<select id="hiK">${ks.map(x=>`<option value="${x}"${x===k?' selected':''}>${mesAno(x)}</option>`).join('')}</select></label></div>`;
+  if(!k)return head+'<p class="note">Ainda não há faturas fechadas.</p>';
+  const pc=prevClose(c,k),it=S.items.find(i=>i.card===c.id&&i.close===k),due=it?it.date:dueFor(c,k),L=cardTx(c).filter(t=>txCyc(c,t)===k),buys=L.filter(t=>!isPay(t)),raw=r2c(buys.reduce((a,t)=>a+t.v,0)),am=amtOf(c,k)??(raw>0?raw:null);
+  const paid=it&&itemPaid(it),pays=cardTx(c).filter(t=>isPay(t)&&t.d>k&&t.d<=addDays(k,45));
+  return head+`<div class="ccard" style="gap:4px"><div class="cl2" style="border:0;padding:0"><span>Ciclo ${dmc(addDays(pc,1))} a ${dmc(k)} · ${due<TODAY?'venceu':'vence'} ${dmc(due)}</span><b>${am!=null?money(am):'—'}</b></div>
+    <div class="cl2 note" style="border:0;padding:0;margin:0"><span>${paid?`✓ Paga em ${dmc(it.date)}${it.bank&&it.bank!=='auto'?' pelo '+nm(it.bank):''}`:pays.length?`Pagamento visto no Notion em ${dmc(pays[0].d)}: ${money(-pays[0].v)}`:'Sem pagamento registrado'}</span><span>${buys.length} compras</span></div></div>
+  <div class="ccard" style="gap:2px">${L.length?txRows(L):'<p class="note">O Notion não tem lançamentos deste ciclo.</p>'}
+    ${L.length?`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px"><div class="txr"><span>Compras</span><b>${money(raw)}</b></div>${L.some(isPay)?`<div class="txr note" style="margin:0"><span>Pagamentos (informativo)</span><span>−${money(-L.filter(isPay).reduce((a,t)=>a+t.v,0))}</span></div>`:''}<div class="txr"><span><b>Total da fatura</b></span><b>${am!=null?money(am):money(raw)}</b></div></div>`:''}</div>`}
+// --- quando a fatura real não bate com o Libra
+function misOf(c){if(!cardTx(c).length)return null;const oc=openClose(c);let k=prevClose(c,oc);
+  for(let i=0;i<2&&k;i++,k=prevClose(c,k)){const r=(c.amounts||{})[k];if(r==null||(c.ign||{})[k])continue;const raw=cycRaw(c,k);if(Math.abs(r-raw)>=0.01)return{close:k,real:r,raw,dif:r2c(r-raw)}}return null}
+function misHTML(c,m){return `<div class="cpend" style="padding:10px"><b>⚠️ A fatura de ${mesAno(m.close).toLowerCase()} do ${esc(c.name)} não fechou</b>
+  <div class="cmet"><div><small>Real</small><b>${money(m.real)}</b></div><div><small>Libra</small><b>${money(m.raw)}</b></div></div>
+  <span class="note" style="margin:0">Diferença ${m.dif<0?'−':''}${money(Math.abs(m.dif))} · o valor real já vale no calendário</span>
+  <div class="row"><button class="btn pri" type="button" data-rpdf="${c.id}:${m.close}">Importar PDF para achar a diferença</button><button class="btn" type="button" data-rign="${c.id}:${m.close}">Ignorar</button></div></div>`}
+// --- leitura do PDF (pdf.js carregado só quando usado)
+let PDFJS=null;
+function loadPdfJs(){if(PDFJS)return PDFJS;PDFJS=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(pdfjsLib)}catch(e){ko(e)}};s.onerror=()=>{PDFJS=null;ko(new Error('sem internet'))};document.head.appendChild(s)});return PDFJS}
+async function pdfLines(buf){const lib=await loadPdfJs(),doc=await lib.getDocument({data:buf}).promise,out=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows=[];
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,it:[]});r.it.push({x,s:it.str.trim()})});
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.it.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ')))}return out}
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const mval=s=>{const neg=/-\s*\$|\$\s*-/.test(s);const v=parseFloat(s.replace(/[^\d.]/g,''));return neg?-v:v};
+function parseStmt(lines){const T=lines.join('\n'),R='(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+  let end=null;const p1=T.match(/STATEMENT PERIOD\s+[A-Z]{3} \d{1,2}, \d{4}\s*[–—-]\s*([A-Z]{3}) (\d{1,2}), (\d{4})/i),p2=T.match(/Statement period\s+[A-Za-z]{3} \d{1,2}(?:, \d{4})? to ([A-Za-z]{3}) (\d{1,2}), (\d{4})/i);
+  const pe=p1||p2;if(pe)end=`${pe[3]}-${String(MON[pe[1].toLowerCase()]).padStart(2,'0')}-${pe[2].padStart(2,'0')}`;
+  const ey=end?+end.slice(0,4):+TODAY.slice(0,4),em=end?+end.slice(5,7):12,yr=m=>m>em+1?ey-1:ey,iso=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const tx=[];
+  lines.forEach(l=>{let m=l.match(new RegExp(`(\\d{2})-${R}-(\\d{4}) (\\d{2})-${R}-(\\d{4}) ?(.*?)(-?\\s?\\$\\s?-?[\\d,]+\\.\\d{2})`,'i'));
+    if(m){tx.push({d:iso(+m[3],MON[m[2].toLowerCase()],+m[1]),p:iso(+m[6],MON[m[5].toLowerCase()],+m[4]),s:m[7].replace(/[–—]\s*$/,'').trim()||'Compra (descrição em outra linha do PDF)',v:mval(m[8])});return}
+    m=l.match(new RegExp(`(?:^|\\s)\\d{1,3} ${R} (\\d{1,2}) ${R} (\\d{1,2}) (.+?) (-?\\s?\\$\\s?-?[\\d,]+\\.\\d{2})`,'i'));
+    if(m){const a=MON[m[1].toLowerCase()],b=MON[m[3].toLowerCase()];tx.push({d:iso(yr(a),a,+m[2]),p:iso(yr(b),b,+m[4]),s:m[5].trim(),v:mval(m[6])});return}
+    m=l.match(new RegExp(`^${R} (\\d{1,2}),? (?:(\\d{4}) )?${R} (\\d{1,2}),? (?:\\d{4} )?(.+?) (-?\\s?\\$\\s?-?[\\d,]+\\.\\d{2})`,'i'));
+    if(m&&!/due|minimum|balance|limit/i.test(l)){const a=MON[m[1].toLowerCase()];tx.push({d:iso(m[3]?+m[3]:yr(a),a,+m[2]),s:m[6].trim(),v:mval(m[7])})}});
+  const g=re=>{const m=T.match(re);return m?mval(m[m.length-1]):null};
+  const isP=t=>t.v<0&&/payment|paiement|thank you|merci|pagamento/i.test(t.s);
+  const buys=tx.filter(t=>!isP(t)),pays=tx.filter(isP);
+  const total=g(/New purchases & debits\s+(\$[\d,]+\.\d{2})/i)??g(/^Transactions\s+(\$[\d,]+\.\d{2})/im)??g(/Purchases(?: & debits)?\s+(\$[\d,]+\.\d{2})/i);
+  return{end,tx,buys,pays,total,sum:r2c(buys.reduce((a,t)=>a+t.v,0)),prev:g(/Previous balance\s+(\$[\d,]+\.\d{2})/i),fees:g(/\bFees\s+(\$[\d,]+\.\d{2})/i)||0,int:g(/Interest(?: charges\*?)?\s+(\$[\d,]+\.\d{2})/i)||0,newBal:g(/(?:Total new balance|New balance)\s+(\$[\d,]+\.\d{2})/i)}}
+// --- comparação: valor + data; a descrição do Notion fica
+function reconcile(c,close,st){const pc=prevClose(c,close),nc=nextClose(c,close),N=cardTx(c).filter(t=>!isPay(t)&&[pc,close,nc].includes(txCyc(c,t))),used=new Set(),out={ok:[],val:[],from:[],add:[],next:[],out:[],dt:[]};
+  const S2=st.buys.map(b=>({...b}));const take=(b,f)=>{const n=N.find(t=>!used.has(t.i)&&f(t));if(n){used.add(n.i);b.m=n}return n};
+  S2.forEach(b=>take(b,t=>Math.abs(t.v-b.v)<0.005&&Math.abs(dayN(t.d,b.d))<=3));
+  S2.filter(b=>!b.m).forEach(b=>{if(take(b,t=>Math.abs(dayN(t.d,b.d))<=1&&Math.abs(t.v-b.v)<=0.05&&Math.abs(t.v-b.v)>=0.005))b.k='val'});
+  S2.filter(b=>!b.m).forEach(b=>{if(take(b,t=>Math.abs(t.v-b.v)<0.005&&Math.abs(dayN(t.d,b.d))<=10))b.k='dt'});
+  S2.forEach(b=>{if(!b.m)return out.add.push(b);if(txCyc(c,b.m)!==close)out.from.push(b);if(b.k==='val')out.val.push(b);else if(b.k==='dt')out.dt.push(b);else if(txCyc(c,b.m)===close)out.ok.push(b)});
+  N.filter(t=>!used.has(t.i)&&txCyc(c,t)===close).forEach(t=>(dayN(t.d,close)<=5?out.next:out.out).push(t));
+  const after=r2c(cycRaw(c,close)+out.from.reduce((a,b)=>a+b.m.v,0)+out.val.reduce((a,b)=>a+b.v-b.m.v,0)+out.add.reduce((a,b)=>a+b.v,0)-out.next.reduce((a,t)=>a+t.v,0)-out.out.reduce((a,t)=>a+t.v,0));
+  return{c,close,nc,st,...out,after}}
+function recApply(r,sel){S.txo=S.txo||{};S.ntx=S.ntx||[];const o=(id,x)=>S.txo[id]={...(S.txo[id]||{}),...x};
+  if(sel.from)r.from.forEach(b=>o(b.m.i,{f:r.close}));if(sel.val)r.val.forEach(b=>o(b.m.i,{v:b.v}));if(sel.next)r.next.forEach(t=>o(t.i,{f:r.nc}));if(sel.out)r.out.forEach(t=>o(t.i,{x:1}));
+  if(sel.add)r.add.forEach(b=>S.ntx.push({i:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:b.d,cn:r.c.name,s:b.s.slice(0,80),v:b.v,k:'',f:r.close}));
+  const c=S.cards.find(x=>x.id===r.c.id);if(c&&r.st.total){c.amounts={...(c.amounts||{}),[r.close]:r.st.total}}syncCards();save()}
+function fredMsg(r,sel){const L=[`Fred, acertos no "Lançamentos dos Cartões" — ${r.c.name}, fatura fechada em ${dbr(r.close)} (total real ${money(r.st.total||0)}):`];
+  if(sel.val)r.val.forEach(b=>L.push(`- ${b.m.i} (${dmc(b.m.d)}, ${b.m.s}): valor certo ${money(b.v)} (está ${money(b.m.v)})`));
+  if(sel.from)r.from.forEach(b=>L.push(`- ${b.m.i} (${dmc(b.m.d)}, ${b.m.s}, ${money(b.m.v)}): pertence à fatura de ${dbr(r.close)} (coluna Fatura = ${r.close})`));
+  if(sel.next)r.next.forEach(t=>L.push(`- ${t.i} (${dmc(t.d)}, ${t.s}, ${money(t.v)}): é da fatura seguinte (coluna Fatura = ${r.nc})`));
+  if(sel.add)r.add.forEach(b=>L.push(`- incluir: ${dbr(b.d)} · ${b.s} · ${money(b.v)} · cartão ${r.c.name}`));
+  if(sel.out)r.out.forEach(t=>L.push(`- ${t.i} (${dmc(t.d)}, ${t.s}, ${money(t.v)}): não aparece na fatura — confira se é repetido ou de outro cartão`));
+  return L.join('\n')}
+function recHTML(){const r=REC,st=r.st,sel=REC.sel,chk=(k,n)=>n?`<label class="rck txr"><input type="checkbox" data-rs="${k}"${sel[k]?' checked':''}><span style="flex:1">`:'';
+  const ln=(t,extra)=>`<div class="txr" style="padding-left:28px"><span>${dmc(t.d)} · ${esc(t.s)}${extra||''}</span><b>${money(t.v)}</b></div>`;
+  const okP=Math.abs((st.total||0)-st.sum)<0.01,afterSel=r2c(cycRaw(r.c,r.close)+(sel.from?r.from.reduce((a,b)=>a+b.m.v,0):0)+(sel.val?r.val.reduce((a,b)=>a+b.v-b.m.v,0):0)+(sel.add?r.add.reduce((a,b)=>a+b.v,0):0)-(sel.next?r.next.reduce((a,t)=>a+t.v,0):0)-(sel.out?r.out.reduce((a,t)=>a+t.v,0):0));
+  const n=['from','val','next','add','out'].filter(k=>r[k].length&&sel[k]).length;
+  return `<div class="chd"><button class="btn" type="button" data-qb style="min-height:34px;padding:2px 12px">←</button><b style="flex:1;margin-left:10px">Conferência · ${esc(r.c.name)}</b></div>
+  <span class="note" style="margin:0">Fatura ${dbr(addDays(prevClose(r.c,r.close),1))} a ${dbr(r.close)} · PDF: ${st.buys.length} compras, ${money(st.total??st.sum)}</span>
+  ${st.end&&st.end!==r.close?`<div class="cpend" style="padding:8px">⚠️ Este PDF é da fatura que fechou em ${dbr(st.end)}, não ${dbr(r.close)}.</div>`:''}
+  ${okP?'':`<div class="cpend" style="padding:8px">⚠️ As linhas lidas do PDF somam ${money(st.sum)}, mas o total da fatura é ${money(st.total||0)}. Pode ter faltado alguma linha na leitura.</div>`}
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="ctag cl" style="background:light-dark(#EAF3DE,#173404);color:light-dark(#27500A,#C0DD97)">${r.ok.length+r.dt.length} batem</span>${r.val.length?`<span class="ctag cl">${r.val.length} valores</span>`:''}${r.from.length?`<span class="ctag op">${r.from.length} de outra fatura</span>`:''}${r.next.length?`<span class="ctag op">${r.next.length} vão pra próxima</span>`:''}${r.add.length?`<span class="ctag cl">${r.add.length} faltam no Notion</span>`:''}${r.out.length?`<span class="ctag cl">${r.out.length} não estão na fatura</span>`:''}</div>
+  <div class="ccard" style="gap:4px">${n||r.from.length+r.val.length+r.next.length+r.add.length+r.out.length?'<b style="font-size:14px">Acertos propostos</b>':'<b>✓ Nada a acertar</b>'}
+  ${r.from.length?chk('from',1)+`<b>Entram nesta fatura</b> <small>compradas antes, lançadas pelo banco depois</small></span></label>`+r.from.map(b=>ln(b.m,` <small>lançada ${dmc(b.p||b.d)}</small>`)).join(''):''}
+  ${r.next.length?chk('next',1)+`<b>Vão para a fatura de ${dmc(r.nc)}</b> <small>compradas perto do fechamento</small></span></label>`+r.next.map(t=>ln(t)).join(''):''}
+  ${r.val.length?chk('val',1)+`<b>Corrigir valor</b></span></label>`+r.val.map(b=>`<div class="txr" style="padding-left:28px"><span>${dmc(b.m.d)} · ${esc(b.m.s)}</span><b><s style="font-weight:400;color:var(--mute)">${money(b.m.v)}</s> ${money(b.v)}</b></div>`).join(''):''}
+  ${r.add.length?chk('add',1)+`<b>Faltam no Notion</b> <small>entram no Libra com o texto do banco</small></span></label>`+r.add.map(b=>ln(b)).join(''):''}
+  ${r.out.length?chk('out',1)+`<b>Não estão na fatura</b> <small>tirar desta conta</small></span></label>`+r.out.map(t=>ln(t)).join(''):''}
+  ${r.dt.length?`<span class="note" style="margin:0">≈ ${r.dt.length} com data diferente de 4 a 10 dias: contados como certos.</span>`:''}
+  ${st.pays.map(p=>`<span class="note" style="margin:0">ℹ️ Pagamento ${dmc(p.d)} ${money(-p.v)}${st.prev!=null?(Math.abs(-p.v-st.prev)<0.01?' = fatura anterior ✓':` · fatura anterior era ${money(st.prev)}`):''} (só informativo)</span>`).join('')}
+  ${st.fees||st.int?`<span class="note" style="margin:0">Taxas ${money(st.fees)} · juros ${money(st.int)} nesta fatura</span>`:''}
+  <div class="cl2"><span>Depois dos acertos</span><b style="color:${Math.abs(afterSel-(st.total||0))<0.01?'var(--ok,#1a7f37)':'var(--bad)'}">${money(afterSel)} ${Math.abs(afterSel-(st.total||0))<0.01?'= real ✓':'≠ '+money(st.total||0)}</b></div></div>
+  <div class="row"><button class="btn pri" type="button" data-qa>Aplicar ${n} acerto${n===1?'':'s'}</button><button class="btn" type="button" data-qf>Copiar msg pro Fred</button></div>`}
+async function importPdf(cid,close,file){const c=(S.cards||[]).find(x=>x.id===cid);if(!c||!file)return;toast('Lendo a fatura…');
+  try{const st=parseStmt(await pdfLines(new Uint8Array(await file.arrayBuffer())));if(!st.buys.length)return toast('Não encontrei lançamentos neste PDF');
+    const k=st.end&&closings(c,addDays(st.end,-3),addDays(st.end,3)).find(x=>Math.abs(dayN(x,st.end))<=3)||close;
+    REC=reconcile(c,k,st);REC.sel={from:1,val:1,next:1,add:1,out:0};HIST=null;CDET=null;if(!$('sDes').classList.contains('cmode'))setLM('c');renderCards();window.scrollTo(0,0)}
+  catch(e){toast(/internet/.test(e.message)?'Preciso de internet na primeira leitura de PDF':'Não consegui ler este PDF')}}
 
 // ===== Sincronização via Supabase (dados criptografados de ponta a ponta)
 var SYAPPLY=false,SYT=null,SYBUSY=false,SYK=null,SYSTATE='',SYMODE='';
