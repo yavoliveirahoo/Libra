@@ -462,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v50.3</p>
+    <p class="note">Versão do app: v51</p>
   </div>
 </section>
 </main>
@@ -581,7 +581,7 @@ function sanitize(o){
     else it.bank=BK.includes(r.bank)?r.bank:(tipo==='d'?'auto':'rbc');
     const sk=dl(r.skip),pd=dl(r.paid);if(sk.length)it.skip=sk;if(pd.length)it.paid=pd;
     if(isD(r.until))it.until=r.until;if(r.sav===true)it.sav=true;
-    if(tipo==='d'&&Number.isSafeInteger(num(r.card))&&isD(r.close)){it.card=num(r.card);it.close=r.close;if(r.est===true)it.est=true}
+    if(tipo==='d'&&Number.isSafeInteger(num(r.card))&&isD(r.close)){it.card=num(r.card);it.close=r.close;if(r.est===true)it.est=true;if(isD(r.due0))it.due0=r.due0}
     if(r.ov&&typeof r.ov==='object'&&!Array.isArray(r.ov)){const ov={};
       Object.keys(r.ov).slice(0,3000).forEach(k=>{const v=r.ov[k];if(!isD(k)||!v||typeof v!=='object')return;const o2={},vv=num(v.val);
         if(!isNaN(vv)&&vv>0&&vv<=1e9)o2.val=r2(vv);if(isD(v.date))o2.date=v.date;
@@ -597,7 +597,7 @@ function sanitize(o){
   if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
     if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
-      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.pp&&typeof c.pp==='object'?{pp:Object.fromEntries(Object.keys(c.pp).filter(k=>isD(k)&&num(c.pp[k])>0).slice(-50).map(k=>[k,Math.round(num(c.pp[k])*100)/100]))}:{}),...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
   if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
   if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40),...(isD(x.f)?{f:x.f}:{})}))}}
   if(o.txo&&typeof o.txo==='object'){out.txo={};Object.keys(o.txo).slice(-2000).forEach(k=>{const x=o.txo[k];if(!x||typeof x!=='object')return;const y={};if(isD(x.f))y.f=x.f;if(Number.isFinite(num(x.v)))y.v=Math.round(num(x.v)*100)/100;if(x.x===1)y.x=1;if(Object.keys(y).length)out.txo[str(k,80)]=y})}
@@ -733,7 +733,7 @@ function realNow(days){const r={rbc:+S.banks.rbc.saldo||0,eq:+S.banks.eq.saldo||
 function itemRow2(i,b){
   if(i.tipo==='a')return `<div class="it2"><span class="ck ok">✓</span><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
   const paid=isPaid(i),fut=i.date>TODAY,od=!paid&&i.date<TODAY;
-  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.card?` <span class="tag">${i.est?'cartão · estimativa':'cartão'}</span>`:'')+(i.auto?' <span class="tag">auto</span>':'');
+  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.card?` <span class="tag">${i.due0?'cartão · paga antes · vencia '+dmc(i.due0):i.est?'cartão · estimativa':'cartão'}</span>`:'')+(i.auto?' <span class="tag">auto</span>':'');
   const sg=i.tipo==='r'||(i.tipo==='t'&&i.inn)?'+':'−';
   return `<div class="it2 sw${paid?' pd2':''}${od?' od2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><span class="ds">${lab}</span><b class="${sg==='+'?'pos':'neg2'}">${sg}${money(+i.val).replace('−','')}</b></div>`}
 function itemRow(i){
@@ -1045,7 +1045,7 @@ function openDlg(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
   const ov=(i.ov||{})[orig]||{},rec=i.rec&&i.rec!=='1',isT=i.tipo==='t';DL={i,orig,rec};
   const[y,m,d]=parse(orig);
   $('dT').textContent=isT?`Transferência ${S.banks[i.from].name} → ${S.banks[i.to].name}`:i.desc;
-  $('dInfo').textContent=rec?`${RECL[i.rec]} · ocorrência de ${pad(d)}/${pad(m)}/${y} · valor padrão ${money(+i.val)}`:'Lançamento único';
+  $('dInfo').textContent=rec?`${RECL[i.rec]} · ocorrência de ${pad(d)}/${pad(m)}/${y} · valor padrão ${money(+i.val)}`:i.card&&!itemPaid(i)?`Fatura do cartão · vence ${pad(d)}/${pad(m)}. Pagou antes? Ajuste valor, data e banco e toque em “Já paguei”.`:i.due0?`Fatura do cartão paga antes · vencia ${dmc(i.due0)}`:'Lançamento único';
   $('dVal').value=ov.val??i.val;$('dDate').value=ov.date||orig;
   $('dBankL').hidden=isT;
   if(!isT){const opts=(i.tipo==='d'?[['auto','Automático']]:[]).concat([['rbc',S.banks.rbc.name],['eq',S.banks.eq.name]]);
@@ -1053,7 +1053,7 @@ function openDlg(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
   $('dActs').innerHTML=(rec?`<button class="btn pri" data-d="one">Só este</button><button class="btn" data-d="fwd">Este e os próximos</button>`+
       (i.ov&&i.ov[orig]?`<button class="btn" data-d="reset">Voltar ao padrão</button>`:'')+`<button class="btn" data-d="skip">Remover só este</button>`
     :`<button class="btn pri" data-d="save">Salvar</button><button class="btn" data-d="del">Apagar</button>`)+
-    (isT&&i.st==='now'?'':(ov.date||orig)>TODAY?`<button class="btn" data-d="today">📅 Trazer para hoje</button>`:`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;
+    (i.card&&!itemPaid(i)?`<button class="btn pri" data-d="early">💳 Já paguei</button>`:'')+(isT&&i.st==='now'||i.card&&!itemPaid(i)&&(ov.date||orig)>TODAY?'':(ov.date||orig)>TODAY?`<button class="btn" data-d="today">📅 Trazer para hoje</button>`:`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;
   $('dlg').classList.add('on');$('dVal').focus()}
 const closeDlg=()=>{$('dlg').classList.remove('on');DL=null};
 $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.closest('[data-d]');if(!b||!DL)return;
@@ -1062,6 +1062,12 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   if((act==='one'||act==='fwd'||act==='save')&&(!(val>0)||!date))return toast('Confira valor e data');
   const snap=JSON.stringify(S.items),undoFn=()=>{S.items=JSON.parse(snap)};let msg='';
   if(act==='save'&&i.card){const c=(S.cards||[]).find(x=>x.id===i.card);if(c){c.amounts={...(c.amounts||{}),[i.close]:val};syncCards();msg='Valor da fatura atualizado'+(date!==i.date?' (a data vem da regra do cartão)':'')}}
+  else if(act==='early'){if(!(val>0))return toast('Digite o valor pago');if(bank!=='rbc'&&bank!=='eq')return toast('Escolha em Banco de onde saiu o pagamento');
+    const pd=date&&date<=TODAY?date:TODAY,c=(S.cards||[]).find(x=>x.id===i.card);if(!c)return closeDlg();const csnap=JSON.stringify(S.cards);
+    if(val>=i.val-0.005){Object.assign(i,{due0:i.date,date:pd,val,bank,paid:[pd]});delete i.ov;delete i.est;msg=`✓ Fatura do ${c.name} paga em ${dmc(pd)}`}
+    else{const rest=r2c(i.val-val);S.items.push({id:newId(),tipo:'d',desc:`${c.name} · pagamento antecipado`,val,date:pd,bank,rec:'1',paid:[pd]});c.pp={...(c.pp||{}),[i.close]:r2c(((c.pp||{})[i.close]||0)+val)};syncCards();
+      msg=`Pagamento parcial: ficam ${money(rest)} pro dia ${dmc(i.date)}`}
+    const u0=undoFn;save();closeDlg();all();return toast(msg,()=>{u0();S.cards=JSON.parse(csnap)})}
   else if(act==='save'){Object.assign(i,{val,date},bank?{bank}:{});msg='Lançamento atualizado'}
   else if(act==='del'){S.items=S.items.filter(x=>x!==i);msg='Lançamento apagado'}
   else if(act==='today'){const ov=(i.ov||{})[orig]||{};if(DL.rec)editOne(i,orig,+(ov.val??i.val),TODAY,ov.bank);else i.date=TODAY;msg='Trazido para hoje: toque no ○ para pagar'}
@@ -1524,7 +1530,7 @@ function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!i
   let ch=false;const until=addDays(TODAY,400);
   S.cards.forEach(c=>{const want=new Set();
     closings(c,S.start,until).forEach(close=>{const due=dueFor(c,close);if(due<S.start||(c.after&&due<=c.after))return;
-      const amt=amtOf(c,close),v=amt!=null?amt:cardEst(c,close);if(!(v>0))return;want.add(close);
+      const amt=amtOf(c,close),v=r2c((amt!=null?amt:cardEst(c,close))-((c.pp||{})[close]||0));if(!(v>0.005))return;want.add(close);
       let it=S.items.find(i=>i.card===c.id&&i.close===close);
       if(!it){S.items.push({id:newId(),tipo:'d',desc:c.name,val:r2c(v),date:due,bank:c.bank,rec:'1',card:c.id,close,...(amt==null?{est:true}:{})});ch=true;return}
       if(itemPaid(it))return;const nv=r2c(v);
