@@ -464,7 +464,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v53</p>
+    <p class="note">Versão do app: v53.1</p>
   </div>
 </section>
 </main>
@@ -821,7 +821,7 @@ function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
 function all(){const run=(n,f)=>{try{f()}catch(e){showErr(n,e)}};
-  run('cartões',()=>{if(!LOCKED&&syncCards())save()});run('calendário',renderCal);run('lançamentos',renderList);run('ajustes',renderAju);
+  run('cartões',()=>{if(!LOCKED&&syncCards())save()});run('calendário',renderCal);run('hoje',()=>requestAnimationFrame(goHojeVis));run('lançamentos',renderList);run('ajustes',renderAju);
   if($('sPrev').classList.contains('on'))run('previsão',renderPrev);if($('sDes').classList.contains('cmode'))run('cartões',renderCards);if(typeof renderNt==='function')run('notion',renderNt)}
 function showErr(n,e){console.error(e);let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:80px;z-index:99;background:#7a1d1d;color:#fff;border-radius:10px;padding:10px 12px;font:13px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}
   b.textContent+=`Erro em ${n}: ${e&&e.message}\n${String(e&&e.stack||'').split('\n').slice(1,4).join('\n')}\n(toque para fechar e mande um print)\n`}
@@ -1080,7 +1080,10 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   else if(act==='fwd'){editFwd(i,orig,val,date,bank);msg='Alterado daqui em diante'}
   save();closeDlg();all();toast(msg,undoFn)};
 // celular: botão "Hoje" leva até o dia de hoje no calendário (a tela rola normal)
-function goHojeVis(){const b=$('goHoje');b.hidden=matchMedia('(min-width:1000px)').matches||!$('sCal').classList.contains('on')}
+function goHojeVis(){const b=$('goHoje'),h=document.getElementById('hoje');let onDay=false;
+  if(h){const r=h.getBoundingClientRect(),hd=(document.querySelector('header')||{}).offsetHeight||60,nv=(document.querySelector('nav')||{}).offsetHeight||70;onDay=r.bottom>hd+40&&r.top<innerHeight-nv-40}
+  b.hidden=matchMedia('(min-width:1000px)').matches||!$('sCal').classList.contains('on')||onDay}
+addEventListener('scroll',()=>{if(!goHojeVis.t)goHojeVis.t=requestAnimationFrame(()=>{goHojeVis.t=0;goHojeVis()})},{passive:true});
 $('goHoje').onclick=()=>{const cur=vy===+TODAY.slice(0,4)&&vm===+TODAY.slice(5,7);if(!cur){vy=+TODAY.slice(0,4);vm=+TODAY.slice(5,7);all()}
   requestAnimationFrame(()=>{const h=document.getElementById('hoje');if(!h)return;const hd=(document.querySelector('header')||{}).offsetHeight||60;scrollTo({top:h.getBoundingClientRect().top+scrollY-hd-8,behavior:'smooth'})})};
 addEventListener('resize',goHojeVis);new MutationObserver(goHojeVis).observe($('sCal'),{attributes:true,attributeFilter:['class']});setTimeout(goHojeVis,0);
