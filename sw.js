@@ -1,5 +1,5 @@
 // Libra service worker: funciona offline e pega versões novas quando há internet.
-const CACHE = 'libra-v51';
+const CACHE = 'libra-v52';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

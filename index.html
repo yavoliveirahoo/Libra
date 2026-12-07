@@ -462,7 +462,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v50</p>
+    <p class="note">Versão do app: v50.1</p>
   </div>
 </section>
 </main>
@@ -818,7 +818,11 @@ function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;
   $('fHint').textContent=t==='r'?'Receita entra sempre no banco escolhido.':t==='t'?'Transferência entre seus bancos. Fica agendada até você marcar como paga.':'Automático: o Libra escolhe o banco que fica com mais folga acima do mínimo no dia do vencimento.'}
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
-function all(){if(!LOCKED&&syncCards())save();renderCal();renderList();renderAju();if($('sPrev').classList.contains('on'))renderPrev();if($('sDes').classList.contains('cmode'))renderCards();if(typeof renderNt==='function')renderNt()}
+function all(){const run=(n,f)=>{try{f()}catch(e){showErr(n,e)}};
+  run('cartões',()=>{if(!LOCKED&&syncCards())save()});run('calendário',renderCal);run('lançamentos',renderList);run('ajustes',renderAju);
+  if($('sPrev').classList.contains('on'))run('previsão',renderPrev);if($('sDes').classList.contains('cmode'))run('cartões',renderCards);if(typeof renderNt==='function')run('notion',renderNt)}
+function showErr(n,e){console.error(e);let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:80px;z-index:99;background:#7a1d1d;color:#fff;border-radius:10px;padding:10px 12px;font:13px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}
+  b.textContent+=`Erro em ${n}: ${e&&e.message}\n${String(e&&e.stack||'').split('\n').slice(1,4).join('\n')}\n(toque para fechar e mande um print)\n`}
 
 let undo=null,tt;
 function toast(msg,u){$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
