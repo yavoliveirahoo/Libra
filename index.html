@@ -78,8 +78,8 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 h3{margin:22px 0 6px;font-size:20px}
 .bank{border-left:5px solid var(--rbc);padding-left:12px;display:grid;gap:10px}.bank.eq{border-color:var(--eq)}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
-#dlg,#upd,#gEd,#mv,#cEd,#rpt{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
-#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dlg,#upd,#gEd,#mv,#cEd,#rpt,#shr{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box,#shr .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
 #dlg h3,#upd h3{margin:0}.box .acts{margin-top:2px}.box .acts .btn{flex:1 1 45%}
 .it.pd{opacity:.55}.it.pd .ds::before{content:'✓ ';color:var(--ok);font-weight:800}
 .it.od{background:light-dark(#fff4cc,#3a2f00)}.it.od .ds::before{content:'? ';color:#b07800;font-weight:800}
@@ -464,7 +464,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v53.1</p>
+    <p class="note">Versão do app: v54</p>
   </div>
 </section>
 </main>
@@ -531,7 +531,8 @@ h3{margin:22px 0 6px;font-size:20px}
   <label>Cartões<select id="rpC"></select></label>
   <div style="display:grid;gap:6px"><b style="font-size:14px">Fatura</b>
     <label class="chk" style="border:0;padding:0"><input type="radio" name="rpk" value="a" checked><span>Aberta (inclui as programadas)</span></label>
-    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpk" value="f"><span>Última fechada (com a conferência)</span></label></div>
+    <label class="chk" style="border:0;padding:0"><input type="radio" name="rpk" value="f"><span>Fechadas</span></label>
+    <select id="rpM" hidden style="margin-left:28px;width:calc(100% - 28px)"></select></div>
   <div style="display:grid;gap:6px"><b style="font-size:14px">Formato</b>
     <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="pdf" checked><span>PDF para imprimir, com quadradinho para conferir à caneta</span></label>
     <label class="chk" style="border:0;padding:0"><input type="radio" name="rpf" value="xlsx"><span>Excel (.xlsx), já formatado</span></label>
@@ -539,6 +540,11 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="row"><button class="btn pri" id="rpGo" type="button">Gerar</button><button class="btn" id="rpCancel" type="button">Cancelar</button></div>
 </div></div>
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
+<div id="shr" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="box">
+  <h3 id="shT">Relatório pronto</h3><p class="note" id="shN" style="margin:0"></p>
+  <div class="row"><button class="btn pri" id="shGo" type="button">Compartilhar</button><button class="btn" id="shDl" type="button">Baixar</button></div>
+  <button class="btn" id="shX" type="button" style="border-color:transparent">Fechar</button>
+</div></div>
 <div id="toast"><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -1711,11 +1717,13 @@ const pesc=s=>pdfTxt(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g
 const mny=v=>(v<0?'-':'')+money(Math.abs(v));
 const dbr=k=>k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4);
 // dados de um relatório: uma seção por cartão
-function rptData(ids,kind){return (S.cards||[]).filter(c=>ids.includes(c.id)).map(c=>{const oc=openClose(c),close=kind==='f'?prevClose(c,oc):oc,st=addDays(prevClose(c,close),1);
+const closeIn=(c,m)=>closings(c,m+'-01',addDays(m+'-01',31)).find(k=>k.slice(0,7)===m);
+function rptData(ids,kind,m){return (S.cards||[]).filter(c=>ids.includes(c.id)).map(c=>{const oc=openClose(c),close=kind==='f'?(m?closeIn(c,m):prevClose(c,oc)):oc;if(!close||(kind==='f'&&close>=TODAY))return null;const st=addDays(prevClose(c,close),1);
   const L=cardTx(c).filter(t=>txCyc(c,t)===close).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
   const it=S.items.find(i=>i.card===c.id&&i.close===close),sum=f=>r2c(L.filter(f).reduce((a,t)=>a+t.v,0));
   const comp=sum(t=>!isPay(t)&&t.v>0&&t.d<=TODAY),prog=sum(t=>!isPay(t)&&t.d>TODAY),est=sum(t=>!isPay(t)&&t.v<0),pag=sum(t=>isPay(t));
-  return{c,close,st,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,ref:kind==='f'?refOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}})}
+  const cm={};L.filter(t=>!isPay(t)).forEach(t=>{const k=t.k||'Sem categoria';cm[k]=r2c((cm[k]||0)+t.v)});const cats=Object.entries(cm).filter(e=>Math.abs(e[1])>=0.005).sort((a,b)=>b[1]-a[1]);
+  return{c,close,st,cats,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,ref:kind==='f'&&!cardTx(c).some(t=>isPay(t)&&t.d>close&&t.d<=addDays(close,45)&&Math.abs(-t.v-r2c(comp+est))<1)?refOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}}).filter(Boolean)}
 const tipoT=t=>isPay(t)?'Pagamento':t.d>TODAY?'Programada':t.v<0?'Estorno':'Compra';
 // ---------- PDF
 function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,y=0;const now=new Date(),gen=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1744,6 +1752,11 @@ function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,
     if(d.paid!=null)rows.push(['Pago',d.paid]);
     const need=rows.length*15+70;if(y-need<MB){newPage();T(ML,y,d.c.name+' (resumo)',12.5,true);y-=22}
     y-=6;L(ML+290,y+10,W-MR,y+10,0.8,0.25);rows.forEach(([l,v,b])=>{T(ML+296,y,l,9.5,!!b);TR(X.vr,y,mny(v),9.5,!!b);y-=15});
+    if(d.cats.length){const tot=d.cats.reduce((a,e)=>a+Math.max(0,e[1]),0)||1,mx=Math.max(...d.cats.map(e=>e[1]),1),need=d.cats.length*15+44;
+      if(y-need<MB){newPage();T(ML,y,d.c.name+' (categorias)',12.5,true);y-=22}else y-=14;
+      T(ML,y,'Gastos por categoria',11,true);y-=6;L(ML,y,W-MR,y,0.6,0.4);y-=13;
+      d.cats.forEach(([k,v])=>{T(ML,y,fit(k,9,false,150),9);RF(ML+160,y-1,220,7,0.9);if(v>0)p.push(`0.22 0.54 0.87 rg ${ML+160} ${(y-1).toFixed(2)} ${Math.max(1.5,220*v/mx).toFixed(2)} 7 re f`);
+        TR(X.vr-44,y,mny(v),9);TR(X.vr,y,Math.round(Math.max(0,v)/tot*100)+'%',9,false,'0.4 0.4 0.4');y-=15});y-=4}
     y-=26;T(ML,y,'Conferido por: ______________________________        Data: _____/_____/________',9.5,false,'0.3 0.3 0.3')});
   const n=pages.length;pages.forEach((pg,i)=>{p=pg;L(ML,40,W-MR,40,0.4,0.7);T(ML,28,'Libra · Relatório de lançamentos dos cartões',8,false,'0.5 0.5 0.5');TR(W-MR,28,`Página ${i+1} de ${n}`,8,false,'0.5 0.5 0.5')});
   // monta o arquivo
@@ -1779,6 +1792,8 @@ function rptXLSX(D,kind){const col=i=>String.fromCharCode(65+i),sheets=[],names=
     if(d.prog)fr('Programadas',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Programada")`);if(d.pag)fr('Pagamentos (informativo)',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Pagamento")`);
     if(kind==='f'&&d.am!=null){const tr=r-(d.prog?1:0)-(d.pag?1:0);r++;rows.push(`<row r="${r}"><c r="E${r}" s="8" t="inlineStr"><is><t>Valor da fatura</t></is></c><c r="F${r}" s="9"><v>${d.am}</v></c></row>`);if(d.ref&&Math.abs(d.ref.v-d.tot)>=1){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>${d.ref.src==='Notion'?'Valor no Notion':'Valor digitado'}</t></is></c><c r="F${r}" s="5"><v>${d.ref.v}</v></c></row>`);fr('Diferença',`F${r}-F${tr}`)}}
     if(d.paid!=null){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>Pago</t></is></c><c r="F${r}" s="5"><v>${d.paid}</v></c></row>`)}
+    if(d.cats.length){const tot=d.cats.reduce((a,e)=>a+Math.max(0,e[1]),0)||1;r+=2;rows.push(`<row r="${r}"><c r="C${r}" s="8" t="inlineStr"><is><t>Gastos por categoria</t></is></c></row>`);
+      d.cats.forEach(([k,v])=>{r++;rows.push(`<row r="${r}"><c r="C${r}" s="3" t="inlineStr"><is><t>${xesc(k)}</t></is></c><c r="E${r}" s="7" t="inlineStr"><is><t>${Math.round(Math.max(0,v)/tot*100)}%</t></is></c><c r="F${r}" s="5"><v>${v}</v></c></row>`)})}
     r+=2;rows.push(`<row r="${r}"><c r="A${r}" s="10" t="inlineStr"><is><t>Conferido por: ______________________   Data: ____/____/______</t></is></c></row>`);
     sheets.push(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="40" customWidth="1"/><col min="4" max="4" width="28" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.7" header="0.3" footer="0.3"/><pageSetup orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L${xesc(d.c.name)}&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter></worksheet>`);
     let nmS=d.c.name.replace(/[\[\]:*?\/\\']/g,'').slice(0,28)||'Cartão';while(names.includes(nmS))nmS=nmS.slice(0,26)+si;names.push(nmS)});
@@ -1803,14 +1818,24 @@ async function saveFile(fn,data,mime){
   catch(e){toast('Não deu para salvar o relatório')}}
 function openRpt(cid,kind){const cs=S.cards||[];if(!cs.length)return toast('Cadastre um cartão primeiro');if(!cs.some(c=>cardTx(c).length))return toast('Ainda não há lançamentos do Notion');
   $('rpC').innerHTML='<option value="all">Todos os cartões</option>'+cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('rpC').value=cid?String(cid):'all';
-  document.querySelector(`[name=rpk][value="${kind==='f'?'f':'a'}"]`).checked=true;$('rpt').classList.add('on')}
+  document.querySelector(`[name=rpk][value="${kind==='f'?'f':'a'}"]`).checked=true;fillRpM();$('rpt').classList.add('on')}
+function fillRpM(){const v=$('rpC').value,cs=S.cards||[],f=document.querySelector('[name=rpk]:checked').value==='f';$('rpM').hidden=!f;
+  if(v==='all'){const ms=[...new Set(cs.flatMap(c=>histCloses(c).map(k=>k.slice(0,7))))].sort().reverse();$('rpM').innerHTML=ms.map(m=>`<option value="${m}">${mesAno(m+'-15')}</option>`).join('')}
+  else{const c=cs.find(x=>x.id===+v);$('rpM').innerHTML=histCloses(c).map(k=>{const a=amtOf(c,k),r=cycRaw(c,k);return`<option value="${k.slice(0,7)}">${mesAno(k)} · ${a!=null?money(a):r>0?money(r):'sem lançamentos'}</option>`}).join('')}}
+$('rpC').addEventListener('change',fillRpM);document.querySelectorAll('[name=rpk]').forEach(x=>x.addEventListener('change',fillRpM));
+let SHF=null;$('shX').onclick=()=>$('shr').classList.remove('on');
+$('shGo').onclick=async()=>{const f=SHF;$('shr').classList.remove('on');if(!f)return;try{await navigator.share({files:[new File([f.data],f.fn,{type:f.mime})],title:f.fn})}catch(e){if(e&&e.name!=='AbortError')saveFile(f.fn,f.data,f.mime)}};
+$('shDl').onclick=()=>{const f=SHF;$('shr').classList.remove('on');if(f)saveFile(f.fn,f.data,f.mime)};
+function outFile(fn,data,mime){let can=false;try{can=!(window.claude&&claude.use)&&matchMedia('(max-width:999px)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File([data],fn,{type:mime})]})}catch(e){}
+  if(!can)return saveFile(fn,data,mime);SHF={fn,data,mime};$('shN').textContent=fn;$('shr').classList.add('on')}
 $('rpCancel').onclick=()=>$('rpt').classList.remove('on');$('rpt').onclick=e=>{if(e.target.id==='rpt')$('rpt').classList.remove('on')};
-$('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=>c.id):[+v],kind=document.querySelector('[name=rpk]:checked').value,fmt=document.querySelector('[name=rpf]:checked').value;
-  const D=rptData(ids,kind);if(!D.length)return toast('Nada para gerar');const nmf=(v==='all'?'cartoes':nnm(D[0].c.name))+'-'+(kind==='f'?'fechada':'aberta')+'-'+TODAY;
+$('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=>c.id):[+v],kind=document.querySelector('[name=rpk]:checked').value,fmt=document.querySelector('[name=rpf]:checked').value,m=kind==='f'?$('rpM').value:null;
+  if(kind==='f'&&!m)return toast('Ainda não há faturas fechadas');const D=rptData(ids,kind,m);if(!D.length)return toast('Nada para gerar');
+  const nmf=(v==='all'?'cartoes':nnm(D[0].c.name))+'-'+(kind==='f'?MESES[+m.slice(5)-1]+'-'+m.slice(0,4):'aberta-'+TODAY);
   $('rpt').classList.remove('on');
-  if(fmt==='pdf')saveFile(`libra-${nmf}.pdf`,rptPDF(D,kind),'application/pdf');
-  else if(fmt==='xlsx')saveFile(`libra-${nmf}.xlsx`,rptXLSX(D,kind),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  else saveFile(`libra-${nmf}.csv`,rptCSV(D),'text/csv')};
+  if(fmt==='pdf')outFile(`libra-${nmf}.pdf`,rptPDF(D,kind),'application/pdf');
+  else if(fmt==='xlsx')outFile(`libra-${nmf}.xlsx`,rptXLSX(D,kind),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  else outFile(`libra-${nmf}.csv`,rptCSV(D),'text/csv')};
 
 // ===== Histórico de faturas (só leitura) e conferência pela fatura em PDF
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
