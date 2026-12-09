@@ -464,7 +464,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v54</p>
+    <p class="note">Versão do app: v54.1</p>
   </div>
 </section>
 </main>
@@ -542,6 +542,7 @@ h3{margin:22px 0 6px;font-size:20px}
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
 <div id="shr" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="box">
   <h3 id="shT">Relatório pronto</h3><p class="note" id="shN" style="margin:0"></p>
+  <div id="shW" class="cpend" hidden style="padding:8px 10px;font-size:13px;display:block">ℹ️ O Android não deixa compartilhar Excel direto do app. Baixe e compartilhe pela pasta <b>Downloads</b>, ou mande como CSV, que também abre no Excel.</div>
   <div class="row"><button class="btn pri" id="shGo" type="button">Compartilhar</button><button class="btn" id="shDl" type="button">Baixar</button></div>
   <button class="btn" id="shX" type="button" style="border-color:transparent">Fechar</button>
 </div></div>
@@ -1824,10 +1825,10 @@ function fillRpM(){const v=$('rpC').value,cs=S.cards||[],f=document.querySelecto
   else{const c=cs.find(x=>x.id===+v);$('rpM').innerHTML=histCloses(c).map(k=>{const a=amtOf(c,k),r=cycRaw(c,k);return`<option value="${k.slice(0,7)}">${mesAno(k)} · ${a!=null?money(a):r>0?money(r):'sem lançamentos'}</option>`}).join('')}}
 $('rpC').addEventListener('change',fillRpM);document.querySelectorAll('[name=rpk]').forEach(x=>x.addEventListener('change',fillRpM));
 let SHF=null;$('shX').onclick=()=>$('shr').classList.remove('on');
-$('shGo').onclick=async()=>{const f=SHF;$('shr').classList.remove('on');if(!f)return;try{await navigator.share({files:[new File([f.data],f.fn,{type:f.mime})],title:f.fn})}catch(e){if(e&&e.name!=='AbortError')saveFile(f.fn,f.data,f.mime)}};
+$('shGo').onclick=async()=>{const f=SHF;if(f&&!f.ok){$('shW').hidden=false;return}$('shr').classList.remove('on');if(!f)return;try{await navigator.share({files:[new File([f.data],f.fn,{type:f.mime})],title:f.fn})}catch(e){if(e&&e.name!=='AbortError')saveFile(f.fn,f.data,f.mime)}};
 $('shDl').onclick=()=>{const f=SHF;$('shr').classList.remove('on');if(f)saveFile(f.fn,f.data,f.mime)};
-function outFile(fn,data,mime){let can=false;try{can=!(window.claude&&claude.use)&&matchMedia('(max-width:999px)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File([data],fn,{type:mime})]})}catch(e){}
-  if(!can)return saveFile(fn,data,mime);SHF={fn,data,mime};$('shN').textContent=fn;$('shr').classList.add('on')}
+function outFile(fn,data,mime){let can=false,ok=false;try{can=!(window.claude&&claude.use)&&matchMedia('(max-width:999px)').matches&&!!navigator.canShare&&!!navigator.share;ok=can&&navigator.canShare({files:[new File([data],fn,{type:mime})]})}catch(e){}
+  if(!can)return saveFile(fn,data,mime);SHF={fn,data,mime,ok};$('shW').hidden=true;$('shN').textContent=fn;$('shr').classList.add('on')}
 $('rpCancel').onclick=()=>$('rpt').classList.remove('on');$('rpt').onclick=e=>{if(e.target.id==='rpt')$('rpt').classList.remove('on')};
 $('rpGo').onclick=()=>{const v=$('rpC').value,ids=v==='all'?(S.cards||[]).map(c=>c.id):[+v],kind=document.querySelector('[name=rpk]:checked').value,fmt=document.querySelector('[name=rpf]:checked').value,m=kind==='f'?$('rpM').value:null;
   if(kind==='f'&&!m)return toast('Ainda não há faturas fechadas');const D=rptData(ids,kind,m);if(!D.length)return toast('Nada para gerar');
