@@ -202,7 +202,7 @@ h3{margin:22px 0 6px;font-size:20px}
 .sw2{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 14px;max-width:560px}
 .sw2 button{border:0;background:none;border-radius:9px;min-height:40px;font:700 14px Figtree,sans-serif;color:var(--mute);cursor:pointer}.sw2 button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
 #sDes.cmode .lmode{display:none}#sDes:not(.cmode) #cardsBox{display:none}
-#cardsBox{display:grid;gap:10px;max-width:760px}.chd{display:flex;justify-content:space-between;align-items:center}.chd b{font-size:18px}
+#cardsBox{display:grid;gap:10px;max-width:760px}.chd{display:flex;justify-content:space-between;align-items:center}.chd .btn{white-space:nowrap}.chd b{font-size:18px}
 .ccard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
 .ccard .ct{display:flex;align-items:center;gap:8px}.ccard .ct b{flex:1;font-size:16px}
 .cl2{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px;font-size:14px}.cl2 b{white-space:nowrap}
@@ -464,7 +464,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v54.1</p>
+    <p class="note">Versão do app: v54.2</p>
   </div>
 </section>
 </main>
@@ -1622,7 +1622,7 @@ let PEND2=[];
 function renderCards(){PEND2=cardPending();PAY2=payPending();const cs=S.cards||[];
   if(REC){$('cardsBox').innerHTML=recHTML();return}if(HIST){$('cardsBox').innerHTML=histHTML();return}
   const dc=CDET&&cs.find(c=>c.id===CDET);if(dc){$('cardsBox').innerHTML=payHTML(PAY2.filter(p=>p.c.id===dc.id))+detHTML(dc);return}CDET=null;
-  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px">${cs.length?'<button class="btn" type="button" data-hi aria-label="Histórico de faturas" title="Histórico de faturas" style="min-height:36px;padding:2px 9px">🕘</button>':''}<button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 10px">Relatório</button><button class="btn" id="cNew" type="button">+ Novo cartão</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
+  $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px">${S.notion?'<button class="btn" type="button" data-nr aria-label="Atualizar do Notion" title="Atualizar do Notion" style="min-height:36px;padding:2px 10px;font-size:17px">↻</button>':''}${cs.length?'<button class="btn" type="button" data-hi aria-label="Histórico de faturas" title="Histórico de faturas" style="min-height:36px;padding:2px 9px">🕘</button>':''}<button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 9px">Relatório</button><button class="btn" id="cNew" type="button" style="min-height:36px;padding:2px 10px">+ Novo</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
    (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
      const mi=misOf(c);return `${mi?misHTML(c,mi):''}<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
       <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
@@ -1661,6 +1661,7 @@ $('cardsBox').addEventListener('change',e=>{if(e.target.id==='hiC'){HIST={cid:+e
   else if(e.target.dataset.rs){REC.sel[e.target.dataset.rs]=e.target.checked?1:0;renderCards()}});
 let PDFT=null;$('pdfIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&PDFT)importPdf(PDFT.cid,PDFT.close,f)};
 $('cardsBox').onclick=e=>{
+  const nr=e.target.closest('[data-nr]');if(nr){nr.disabled=true;nr.textContent='…';fetchNotion(true).finally(()=>renderCards());return}
   if(e.target.closest('[data-hi]')){HIST={cid:(S.cards[0]||{}).id};CDET=null;renderCards();window.scrollTo(0,0);return}
   if(e.target.closest('[data-hb]')){HIST=null;renderCards();return}
   if(e.target.closest('[data-qb]')){REC=null;renderCards();return}
