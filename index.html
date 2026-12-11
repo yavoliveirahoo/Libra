@@ -470,7 +470,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v55</p>
+    <p class="note">Versão do app: v54.4</p>
   </div>
 </section>
 </main>
@@ -1573,14 +1573,12 @@ function closings(c,from,to){const out=[];let[y,m]=parse(from);m--;if(m<1){m=12;
 const itemPaid=i=>(i.paid||[]).length>0;
 const openClose=c=>closings(c,TODAY,addDays(TODAY,40)).find(k=>k>=TODAY);
 // Notion = valor da última fatura FECHADA (fechamento antes do dia em que o Fred atualizou)
-// a "Fatura atual" do Notion só vale para cartões sem lançamentos no Notion (o Fred usa esse campo de jeitos diferentes)
-const ntClose=c=>c.nt&&c.nt.v>0&&!(typeof cardTx==='function'&&cardTx(c).length)?closings(c,addDays(c.nt.d,-40),c.nt.d).filter(k=>k<c.nt.d).pop():null;
+const ntClose=c=>c.nt&&c.nt.v>0?closings(c,addDays(c.nt.d,-40),c.nt.d).filter(k=>k<c.nt.d).pop():null;
 function cycSum(c,close){if(close>=TODAY||typeof cardTx!=='function')return null;const T=cardTx(c);if(!T.length)return null;
   const all=(S.ntl&&S.ntl.d)||[],first=all.reduce((m,t)=>t.d<m?t.d:m,'9999'),pc=closings(c,addDays(close,-45),addDays(close,-1)).filter(k=>k<close).pop();
   if(!pc||first>addDays(pc,-1))return null;const v=Math.round(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)*100)/100;return v>0?v:null}
 const refOf=(c,close)=>{const a=(c.amounts||{})[close];if(a!=null)return{v:a,src:'digitado'};return close===ntClose(c)?{v:c.nt.v,src:'Notion'}:null};
-function payOf(c,close){if(close>=TODAY||typeof cardTx!=='function')return null;const p=cardTx(c).filter(t=>isPay(t)&&t.d>close&&t.d<=(nextClose(c,close)||addDays(close,31))).sort((a,b)=>a.d.localeCompare(b.d))[0];return p?Math.round(-p.v*100)/100:null}
-function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);if(s!=null)return s;const p=payOf(c,close);if(p!=null)return p;return close===ntClose(c)?c.nt.v:null}
+function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);if(s!=null)return s;return close===ntClose(c)?c.nt.v:null}
 function cardEst(c,close){const b=baseEst(c,close),x=txEst(c,close,b);return x!=null?x:b}
 function baseEst(c,close){const am={...(c.amounts||{})};let k=close;for(let i=0;i<4;i++){k=prevClose(c,k);if(!k)break;if(k<TODAY&&am[k]==null){const v=amtOf(c,k);if(v!=null)am[k]=v}}
   const ks=Object.keys(am).filter(k=>k<close).sort().slice(-3);
@@ -1603,11 +1601,11 @@ function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).so
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
-  ${(()=>{const r=cardTx(p.c).length?cycRaw(p.c,p.close):0,pg=payOf(p.c,p.close),v=r>0?r:pg!=null?pg:amtOf(p.c,p.close);p.pre=v;return v?`<span class="note" style="margin:0">Qual o valor da fatura real? ${r>0?'O Libra somou':pg!=null?'Pagamento visto no Notion:':'Estimativa:'} ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${p.pre||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+  ${(()=>{const v=cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close);return v?`<span class="note" style="margin:0">Qual o valor da fatura real? O Libra somou ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${(cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close))||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
 const ntFresh=p=>false;
 const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 // --- lançamentos dos cartões (Fred → Notion → /lancamentos)
-function isPay(t){return t.v<0&&/pagamento|payment/i.test(t.k+' '+t.s)}
+const isPay=t=>t.v<0&&/pagamento|payment/i.test(t.k+' '+t.s);
 const recNm=s=>nnm(String(s).replace(/\s*\d+\s*\/\s*\d+\s*$/,''));
 function cardTx(c){const ov=S.txo||{},L=[...((S.ntl&&S.ntl.d)||[]),...(S.ntx||[])].map(t=>ov[t.i]?{...t,...ov[t.i]}:t).filter(t=>!t.x),a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
 const cycOf=(c,d)=>closings(c,d,addDays(d,40)).find(k=>k>=d);
