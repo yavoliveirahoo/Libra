@@ -462,9 +462,15 @@ h3{margin:22px 0 6px;font-size:20px}
         <input id="bP2" type="password" maxlength="64" placeholder="Repita a senha" autocomplete="new-password">
         <div class="row"><button class="btn pri" id="bGo" type="button">Escolher onde salvar</button><button class="btn" id="bPx" type="button">Cancelar</button></div>
       </div>
+      <button class="btn" id="bPlain" type="button">Exportar sem senha (para análise)</button>
+      <div id="bPlainBox" hidden style="display:grid;gap:10px">
+        <b>Exportar sem senha</b>
+        <p class="note" style="margin:0">⚠️ Este arquivo fica legível por quem tiver acesso a ele: saldos, lançamentos e compras dos cartões. Ele não leva o link do Notion nem a chave da sincronização. Para guardar seus dados, use o backup com senha.</p>
+        <div class="row"><button class="btn pri" id="bPlGo" type="button">Escolher onde salvar</button><button class="btn" id="bPlX" type="button">Cancelar</button></div>
+      </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v54.2</p>
+    <p class="note">Versão do app: v54.4</p>
   </div>
 </section>
 </main>
@@ -1255,6 +1261,29 @@ $('bGo').onclick=async()=>{
   // 4) Último recurso: download comum
   try{const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);ok('em Downloads')}
   catch(e){toast('Não deu para salvar aqui')}};
+// v54.4: exportação sem senha (JSON legível), só para análise. Não leva o link do Notion nem a chave da sincronização.
+$('bPlain').onclick=()=>{$('bPw').hidden=true;$('bPlainBox').hidden=false};
+$('bPlX').onclick=()=>{$('bPlainBox').hidden=true};
+$('bSave').addEventListener('click',()=>{$('bPlainBox').hidden=true});
+$('bPlGo').onclick=async()=>{
+  const when=new Date(),fn=`libra-sem-senha-${TODAY}-${pad(when.getHours())}${pad(when.getMinutes())}.json`;
+  let handle=null;
+  if(!window.claude&&window.showSaveFilePicker){
+    try{handle=await showSaveFilePicker({suggestedName:fn,types:[{description:'Exportação do Libra',accept:{'application/json':['.json']}}]})}
+    catch(e){if(e&&e.name==='AbortError')return toast('Exportação cancelada');handle=null}}
+  const d=JSON.parse(JSON.stringify(S));delete d.sync;delete d.notion;
+  const body=JSON.stringify({app:'libra',v:2,plain:true,savedAt:when.toISOString(),data:d},null,1);
+  const ok=where=>{$('bPlainBox').hidden=true;toast('Arquivo sem senha salvo'+(where?' '+where:''))};
+  if(handle){try{const w=await handle.createWritable();await w.write(body);await w.close();return ok('em '+handle.name)}catch(e){return toast('Não deu para gravar nesse local')}}
+  if(window.claude&&claude.use){if(!DLS){try{DLS=await claude.use('downloads')}catch(e){}}
+    if(DLS){try{await DLS.save({filename:fn,data:body});return ok()}
+      catch(e){const c=e&&e.code;if(c==='declined')return toast('Exportação cancelada');if(c==='rate_limited')return toast('Aguarde um instante e tente de novo');
+        if(c==='host_unavailable')return toast('Este app não salva arquivos: abra o Libra no navegador');return toast('Não deu para salvar aqui')}}}
+  try{const f=new File([body],fn.replace(/\.json$/,'.txt'),{type:'text/plain'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Libra sem senha'});return ok()}}
+  catch(e){if(e&&e.name==='AbortError')return toast('Exportação cancelada')}
+  try{const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);ok('em Downloads')}
+  catch(e){toast('Não deu para salvar aqui')}};
 let PEND=null,PENC=null,PNAME='';
 function confRestore(n,at){
   if(at)n.lastBackup=at;PEND=n;const nl=n.items.filter(i=>i.tipo!=='a').length;
@@ -1356,6 +1385,14 @@ $('lkF').onsubmit=async e=>{e.preventDefault();
 $('lkReset').onclick=()=>{if($('lkReset').dataset.c!=='1'){$('lkReset').dataset.c='1';$('lkReset').textContent='Toque de novo para APAGAR tudo deste aparelho';return}
   try{localStorage.removeItem(KEY)}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;$('lkReset').dataset.c='';$('lkReset').textContent='Apagar dados deste aparelho e começar de novo';save();resetForm();all();renderSec();showLast()};
 $('lockB').onclick=lockNow;
+// v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
+const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
+let DAYRL=false;
+async function checkDay(){if(DAYRL||document.hidden||dayNow()===TODAY)return;
+  const a=document.activeElement;if(a&&a.matches&&a.matches('input:not([type]),input[type=text],input[type=number],input[type=password],textarea')&&a.value)return;
+  if(document.querySelector('#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on'))return;
+  DAYRL=true;try{await WQ}catch(e){}location.reload()}
+document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,60000);
 let HID=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)HID=Date.now();else if(CK&&HID&&Date.now()-HID>120000)lockNow()});
 $('eyeB').onclick=()=>{HIDE=!HIDE;try{localStorage.setItem('libra.hide',HIDE?'1':'0')}catch(e){}$('eyeB').classList.toggle('on',HIDE);all();if($('sPrev').classList.contains('on'))renderPrev()};
 $('eyeB').classList.toggle('on',HIDE);
@@ -1523,7 +1560,10 @@ function nthMon(y,m,n){let d=1;while(wday(ymd(y,m,d))!==1)d++;return ymd(y,m,d+7
 const HOLC={};
 function holidays(y){if(HOLC[y])return HOLC[y];const s=new Set([ymd(y,1,1),ymd(y,7,1),ymd(y,12,25),ymd(y,12,26),ymd(y,11,11),ymd(y,9,30)]);
   s.add(addDays(easter(y),-2));let v=24;while(wday(ymd(y,5,v))!==1)v--;s.add(ymd(y,5,v));
-  s.add(nthMon(y,9,1));s.add(nthMon(y,10,2));s.add(nthMon(y,8,1));return HOLC[y]=s}
+  s.add(nthMon(y,9,1));s.add(nthMon(y,10,2));s.add(nthMon(y,8,1));
+  // v54.3: Ano-Novo, Canada Day, Natal e Boxing Day no fim de semana: a folga passa para o próximo dia útil (ex.: Natal no sábado → segunda 27)
+  [ymd(y,1,1),ymd(y,7,1),ymd(y,12,25),ymd(y,12,26)].forEach(k=>{const w=wday(k);if(w!==0&&w!==6)return;let d=addDays(k,1);while(wday(d)===0||wday(d)===6||s.has(d))d=addDays(d,1);s.add(d)});
+  return HOLC[y]=s}
 const nonBiz=k=>{const w=wday(k);return w===0||w===6||holidays(parse(k)[0]).has(k)};
 function dueFor(c,close){const a=addDays(close,c.days||21);let[y,m]=parse(close);m++;if(m>12){m=1;y++}
   const b=ymd(y,m,Math.min(c.fixed||9,dim(y,m)));let d=c.mode==='fixed'?b:c.mode==='min'?(a<b?a:b):a;
