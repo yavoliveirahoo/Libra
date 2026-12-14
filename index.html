@@ -108,6 +108,15 @@ h3{margin:22px 0 6px;font-size:20px}
 #pRange{gap:4px}#pRange .btn{min-height:36px;padding:4px 10px}#pRange .btn.on{background:var(--ink);color:var(--bg)}
 .bar{height:12px;border-radius:6px;background:var(--card);overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ok)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.plbox{border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;background:var(--card)}
+.plbox h3{margin:0;font-size:17px}.plhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.plper{display:flex;gap:6px}.plper button,.plc{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:4px 11px;font:600 13px Figtree,sans-serif;cursor:pointer}.plper button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 6px}.plc{border-radius:10px;padding:7px 8px;text-align:left;font-weight:400;font-size:12px;line-height:1.3}.plc b{display:block;font-size:14px}.plc.on{border:2px solid var(--ink)}.plc.no{opacity:.5}
+.pllg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin:4px 0}.pllg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#plSvg{width:100%;height:auto;display:block}.pldet{margin-top:6px}.pldet div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:6px 0;font-size:13px}.pldet div span:first-child{color:var(--mute)}.pldet div span:last-child{text-align:right}
+.plcut{margin-top:8px;font-size:13px}.plcut summary{cursor:pointer;color:var(--mute)}.plcut .chk{gap:8px}.plcut .chk input[type=number]{width:90px;min-height:32px;padding:4px 8px;font-size:14px;margin-left:auto}
+.cn{border-radius:10px;padding:10px;margin-top:8px;font-size:14px;line-height:1.45}.cn b{display:block;margin-bottom:2px}.cn small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.cn.bad{background:light-dark(#FDE3E0,#2a1416)}.cn.warn{background:light-dark(#FFF4CC,#2a2410)}.cn.ok{background:light-dark(#E3F4E6,#13241a)}.cn.neu{background:var(--bg)}
 .plan{list-style:none;padding:0;margin:12px 0}.pl{display:flex;align-items:center;gap:10px;border-left:4px solid #ffb400;background:var(--card);padding:8px 10px;margin-bottom:6px;border-radius:0 10px 10px 0;font-size:15px}
 .pl.bad{border-color:var(--bad)}.pl.ok{border-color:var(--ok)}.pl .pt{flex:1}.pl .btn{min-height:36px;padding:4px 10px;font-size:13px}
 .pd8{font-weight:800;color:var(--mute);font-size:13px;min-width:38px}.plh{font-weight:800;font-size:15px;margin:4px 0 8px}.plh small{display:block;font-weight:400;color:var(--mute);font-size:12px}
@@ -418,6 +427,8 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="fig" id="pFig"><svg id="pSvg" role="img" aria-label="Gráfico de saldos previstos"></svg><div id="pTip" class="ctip" hidden></div></div>
   <div class="sum" id="pSum" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"></div>
   <ul id="pAl" class="plan"></ul>
+  <div id="plBox" class="plbox"></div>
+  <div id="cnBox" class="plbox"></div>
   </div><div class="pc2">
   <h3>E se…</h3>
   <p class="note" style="margin:0 0 8px">Teste uma despesa ou receita sem salvar. O gráfico mostra como ficaria.</p>
@@ -1227,6 +1238,7 @@ function renderPrev(){
   let cur=base,sim=null;
   if(SIM.length){sim=simWith(SIM,end);cur=series(sim.days,from,PR)}
   PTS={cur,base:SIM.length?base:null};$('lgSim').hidden=!SIM.length;drawChart();
+  try{renderPlanos()}catch(e){showErr('planos',e)}
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   $('pSum').innerHTML=B.map(b=>{const c=lowOf(cur,b),o=lowOf(base,b);if(!c)return'';const mn=+S.banks[b].min||0;
     return `<div><small>${nm(b)}: menor saldo em ${PR} dias</small><b class="${c.v<0?'bal neg':c.v<mn?'bal low':''}">${money(c.v)}</b><small>dia ${dm(c.k)}${SIM.length&&Math.abs(o.v-c.v)>0.005?' · antes '+money(o.v):''}</small></div>`}).join('');
@@ -1472,7 +1484,98 @@ $('lkRzNo').onclick=lkRzReset;
 $('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
 $('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
   try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
-const APPV='v58.6',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+// ===== v58.7 Planos (Céu / Terra / Purgatório) e Conselhos — só visualização, não mexe nos lançamentos
+var PPER=35;try{const v=+localStorage.getItem('libra.pper');if([16,35,60].includes(v))PPER=v}catch(e){}
+var PSEL=null;
+function cortesCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('libra.cortes')||'null')}catch(e){}
+  if(!c||typeof c!=='object'){c={skip:[],min:{}};S.items.forEach(i=>{if(i.tipo!=='d'||i.card)return;const d=(i.desc||'').toLowerCase();
+    if(/vaction save [12]/.test(d))c.skip.push(i.id);if(/flexiti/.test(d))c.min[i.id]=72})}
+  c.skip=Array.isArray(c.skip)?c.skip:[];c.min=c.min&&typeof c.min==='object'?c.min:{};return c}
+function saveCortes(c){try{localStorage.setItem('libra.cortes',JSON.stringify(c))}catch(e){}}
+const monthF=r=>r==='w'?52/12:r==='q'?26/12:r==='m'?1:0;
+const isInv=i=>/tfsa|rrsp|invest|poupan|save|saving/i.test(i.desc||''),isInv2=i=>/tfsa|rrsp|invest/i.test(i.desc||'');
+function planCalc(P){const from=TODAY<S.start?S.start:TODAY,end=addDays(from,P),{days}=simulate(end),K=[];for(let k=from;k<=end;k=addDays(k,1))if(days[k])K.push(k);
+  const base=K.map(k=>days[k].rbc+days[k].eq),minSum=(+S.banks.rbc.min||0)+(+S.banks.eq.min||0),cfg=cortesCfg(),cuts=[];
+  const lb0=(()=>{let m=Infinity,kk=K[0];K.forEach((k,t)=>{if(base[t]<m){m=base[t];kk=k}});return kk})(),cm=lb0.slice(0,7);
+  // cortes só no mês do aperto e até o pior dia ("pula o mês")
+  K.forEach(k=>{if(k.slice(0,7)!==cm||k>lb0)return;dayItems(days[k]).forEach(i=>{if(i.tipo!=='d'||isPaid(i))return;
+    if(cfg.skip.includes(i.id))cuts.push({k,i,amt:+i.val,kind:'skip'});else if(cfg.min[i.id]>0&&+i.val>cfg.min[i.id])cuts.push({k,i,amt:r2c(+i.val-cfg.min[i.id]),kind:'min'})})});
+  const apply=(cs,ap,apK)=>K.map((k,t)=>base[t]+cs.reduce((a,c)=>a+(c.k<=k?c.amt:0),0)+(ap&&k>=apK?ap:0));
+  const low=a=>{let m=Infinity,t=0;a.forEach((v,j)=>{if(v<m){m=v;t=j}});return{v:m,k:K[t]}};
+  const below=a=>a.filter(v=>v<minSum-0.005).length,all=apply(cuts),lb=low(base),la=low(all);
+  const out={K,base,minSum,cuts,days,from,end,lb,la,P};
+  // Céu: sempre acima do mínimo só com as receitas (cortes se precisar, sem aporte)
+  if(lb.v>=minSum-0.005)out.ceu={ok:1,s:'você já está aqui ✓',d:base,cs:[],low:lb};
+  else{let cs=[],ok=null;for(const c of cuts){cs.push(c);const a=apply(cs);if(low(a).v>=minSum-0.005){ok=a;break}}
+    out.ceu=ok?{ok:1,s:'com cortes',d:ok,cs:cs.slice(),low:low(ok)}:{ok:0,s:'não alcança',falta:r2c(minSum-la.v),low:la}}
+  const need=!(out.ceu.ok&&!out.ceu.cs.length);
+  if(!need){out.terra={ok:0,s:'não precisa',np:1};out.purg={ok:0,s:'não precisa',np:1}}
+  else{const nb=below(all);out.terra=la.v>=-0.005&&nb<=7?{ok:1,s:nb?nb+' dia(s) abaixo':'no limite',d:all,cs:cuts,low:la,nb}:{ok:0,s:'não alcança',d:all,cs:cuts,low:la,nb,neg:la.v<-0.005};
+    const ap=Math.max(0,r2c(minSum-la.v)),apK=K.find((k,t)=>all[t]<minSum-0.005)||K[0];
+    out.purg={ok:1,s:ap>0?'aporte '+money(ap):'só cortes',d:ap>0?apply(cuts,ap,apK):all,cs:cuts,ap,apK,low:{v:la.v+ap,k:la.k}}}
+  return out}
+function plSvg(pc,line,col){const W=600,H=220,pl=46,pr=8,pt=10,pb=22,n=pc.K.length,ys=pc.base.concat(line||[],[0,pc.minSum]);
+  let mn=Math.min(...ys),mx=Math.max(...ys);const pad=(mx-mn)*.08||100;mn-=pad;mx+=pad;
+  const X=j=>pl+(W-pl-pr)*(n<2?0:j/(n-1)),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn)),cl=v=>Math.max(pt,Math.min(H-pb,Y(v)));
+  const yM=cl(pc.minSum),y0=cl(0),dm=k=>k.slice(8)+'/'+k.slice(5,7),pts=a=>a.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  const fm=v=>HIDE?'••':(v<0?'−':'')+'$'+Math.round(Math.abs(v)).toLocaleString('pt-BR');
+  let g=`<rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${yM-pt}" fill="#85B7EB" opacity=".22"/><rect x="${pl}" y="${yM}" width="${W-pl-pr}" height="${y0-yM}" fill="#BA7517" opacity=".22"/><rect x="${pl}" y="${y0}" width="${W-pl-pr}" height="${H-pb-y0}" fill="#E24B4A" opacity=".2"/>`;
+  [mx-pad,pc.minSum,0,mn+pad].filter((v,j,a)=>a.indexOf(v)===j).forEach(v=>{g+=`<text x="${pl-4}" y="${(Y(v)+4).toFixed(1)}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${fm(v)}</text>`});
+  [0,Math.floor((n-1)/2),n-1].forEach(j=>{g+=`<text x="${X(j).toFixed(1)}" y="${H-6}" font-size="11" text-anchor="${j===0?'start':j===n-1?'end':'middle'}" fill="currentColor" opacity=".6">${dm(pc.K[j])}</text>`});
+  g+=`<polyline points="${pts(pc.base)}" fill="none" stroke="#878787" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  if(line)g+=`<polyline points="${pts(line)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  return `<svg id="plSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo somado dos dois bancos com faixas Céu, Terra e Purgatório">${g}</svg>`}
+const PLN={ceu:'☁️ Céu',terra:'🌍 Terra',purg:'🔥 Purgatório'},PLC={ceu:'#185FA5',terra:'#9A5B0B',purg:'#C1121F'};
+function cutsTxt(cs){if(!cs||!cs.length)return'nenhum';const g={};cs.forEach(c=>{const key=c.i.id+c.kind;g[key]=g[key]||{c,n:0,t:0};g[key].n++;g[key].t+=c.amt});
+  return Object.values(g).map(({c,n,t})=>c.kind==='skip'?`pula ${esc(c.i.desc)}${n>1?' ('+n+'×)':''}`:`${esc(c.i.desc)} no mínimo ${money(cortesCfg().min[c.i.id])}`).join('; ')+` · libera ${money(r2c(cs.reduce((a,c)=>a+c.amt,0)))}`}
+function renderPlanos(){const pc=planCalc(PPER),dm=k=>k.slice(8)+'/'+k.slice(5,7);
+  if(!PSEL||!pc[PSEL]||(!pc[PSEL].ok&&!pc[PSEL].d))PSEL=['ceu','terra','purg'].find(k=>pc[k].ok)||'purg';
+  const p=pc[PSEL],rows=[];
+  if(PSEL==='ceu'){if(p.ok){rows.push(['Cortes',cutsTxt(p.cs)],['Aporte','nenhum'],['Menor saldo (somado)',money(p.low.v)+' em '+dm(p.low.k)],['Dias abaixo do mínimo','0'])}
+    else rows.push(['Por quê',`mesmo com todos os cortes, faltam ${money(p.falta)} até ${dm(p.low.k)}`],['Só com receitas','impossível neste período'])}
+  else if(p.np)rows.push(['','O Céu já é possível neste período, sem cortes'])
+  else if(PSEL==='terra'){rows.push(['Cortes',cutsTxt(p.cs)],['Aporte','nenhum'],['Menor saldo (somado)',money(p.low.v)+' em '+dm(p.low.k)],['Dias abaixo do mínimo',String(p.nb)]);if(!p.ok)rows.push(['Por quê',p.neg?'fica negativo':'mais de 7 dias abaixo do mínimo'])}
+  else rows.push(['Cortes',cutsTxt(p.cs)],['Faturas','cada uma inteira no banco com mais saldo; transferências como nos avisos'],['Aporte',p.ap>0?`${money(p.ap)} até ${dm(p.apK)}, no banco mais apertado`:'nenhum'],['Menor saldo (somado)',money(p.low.v)+(p.ap>0?' (no mínimo)':'')],['Dias abaixo do mínimo','0']);
+  const cfg=cortesCfg(),recD=S.items.filter(i=>i.tipo==='d'&&!i.card&&i.rec&&i.rec!=='1'&&(!i.until||i.until>=TODAY)).sort((a,b)=>(a.desc||'').localeCompare(b.desc||''));
+  $('plBox').innerHTML=`<div class="plhd"><h3>🔮 Planos</h3><div class="plper">${[16,35,60].map(n=>`<button type="button" data-pp="${n}" class="${n===PPER?'on':''}">${n} dias</button>`).join('')}</div></div>
+    <p class="note" style="margin:2px 0 0">Só para visualizar. Nada aqui muda seus lançamentos.</p>
+    <div class="plcs">${['ceu','terra','purg'].map(k=>`<button type="button" class="plc${k===PSEL?' on':''}${pc[k].ok?'':' no'}" data-pk="${k}"><b>${PLN[k]}</b>${pc[k].s}</button>`).join('')}</div>
+    <div class="pllg"><span><i style="background:#85B7EB88"></i>Céu (acima do mínimo)</span><span><i style="background:#BA751788"></i>Terra (0 a mínimo)</span><span><i style="background:#E24B4A77"></i>Purgatório (negativo)</span><span><i style="background:#878787"></i>sem plano</span></div>
+    ${plSvg(pc,p.d,PLC[PSEL])}
+    <div class="pldet">${rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>
+    <details class="plcut"><summary>Cortes permitidos (${cfg.skip.length+Object.keys(cfg.min).length})</summary>
+    <p class="note" style="margin:6px 0">Marque o que pode pular no mês do aperto ou o valor mínimo aceito. Só vale para os planos.</p>
+    ${recD.map(i=>`<label class="chk"><input type="checkbox" data-cs="${i.id}" ${cfg.skip.includes(i.id)?'checked':''}> <span style="flex:1">${esc(i.desc)} <small class="note">${money(+i.val)} · ${RECL[i.rec]}</small></span><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="mínimo" data-cm="${i.id}" value="${cfg.min[i.id]??''}" aria-label="Valor mínimo de ${esc(i.desc)}"></label>`).join('')||'<p class="note">Nenhuma despesa recorrente.</p>'}</details>`;
+  renderConselhos(pc)}
+function renderConselhos(pc){const dm=k=>k.slice(8)+'/'+k.slice(5,7),out=[],{K,days,base,minSum,lb}=pc;
+  // 1) trecho apertado
+  if(lb.v<minSum-0.005){let st=K[0];K.forEach(k=>{if(k<=lb.k&&dayItems(days[k]).some(i=>i.tipo==='r'))st=k});
+    let o=0,e=0;K.forEach(k=>{if(k<st||k>lb.k)return;dayItems(days[k]).forEach(i=>{if(i.tipo==='r')e+=+i.val;else if(i.tipo==='d')o+=+i.val})});
+    const nx=K.find(k=>k>lb.k&&dayItems(days[k]).some(i=>i.tipo==='r'));
+    out.push({c:lb.v<0?'bad':'warn',t:`⚠️ Aperto até ${dm(lb.k)}`,p:`Entre ${dm(st)} e ${dm(lb.k)} saem ${money(r2c(o))} e entram ${money(r2c(e))}. Os bancos somados chegam a ${money(lb.v)} em ${dm(lb.k)}${nx?', antes das entradas de '+dm(nx):''}.`,s:'Veja os Planos acima para o que cortar.'})}
+  // 2) faturas juntas
+  const cds=[];K.forEach(k=>dayItems(days[k]).forEach(i=>{if(i.card&&!isPaid(i))cds.push({k,i})}));
+  for(let a=0;a<cds.length;a++){const grp=cds.filter(x=>x.k>=cds[a].k&&x.k<=addDays(cds[a].k,10));if(grp.length>=2){const tot=r2c(grp.reduce((s,x)=>s+(+x.i.val),0)),last=grp[grp.length-1].k,nx=K.find(k=>k>last&&dayItems(days[k]).some(i=>i.tipo==='r'));
+    out.push({c:'warn',t:`💳 ${grp.length} faturas em ${dayDiff(grp[0].k,last)+1} dias`,p:`${grp.map(x=>esc(x.i.desc)+' ('+dm(x.k)+')').join(', ')} somam ${money(tot)}.${nx?` Pergunte ao banco se dá para mudar o vencimento de uma delas para depois de ${dm(nx)}, quando entra dinheiro.`:''}`,s:'O Libra paga cada fatura no banco com mais folga.'});break}}
+  // 3) poupanças no aperto
+  if(lb.v<minSum-0.005){const cfg=cortesCfg(),sv=[];K.forEach(k=>{if(k>lb.k)return;dayItems(days[k]).forEach(i=>{if(i.tipo==='d'&&!isPaid(i)&&(cfg.skip.includes(i.id)||isInv(i))&&addDays(k,10)>=lb.k)sv.push({k,i})})});
+    const nx=K.find(k=>k>lb.k&&dayItems(days[k]).some(i=>i.tipo==='r'));
+    if(sv.length)out.push({c:'neu',t:'📅 Poupanças logo depois das entradas',p:`${sv.slice(0,4).map(x=>esc(x.i.desc)+' ('+dm(x.k)+')').join(', ')} caem quando o dinheiro está no fim.${nx?` Movendo para ${dm(addDays(nx,1))}, depois das entradas, você guarda o mesmo valor sem apertar o caixa.`:''}`})}
+  // 4) investir
+  const rec=S.items.filter(i=>i.tipo==='d'&&!i.card&&i.rec&&i.rec!=='1'&&(!i.until||i.until>=TODAY));
+  const inv=r2c(rec.filter(isInv2).reduce((a,i)=>a+(+i.val)*monthF(i.rec),0)),pou=r2c(rec.filter(i=>isInv(i)&&!isInv2(i)).reduce((a,i)=>a+(+i.val)*monthF(i.rec),0)),fix=Math.round(rec.filter(i=>!isInv(i)).reduce((a,i)=>a+(+i.val)*monthF(i.rec),0)/100)*100,folga=r2c(lb.v-minSum);
+  out.push(folga>=fix&&fix>0?{c:'ok',t:'📈 Dá para investir um pouco mais',p:`Mesmo no pior dia sobram ${money(folga)} acima dos mínimos, mais que um mês de contas fixas (cerca de ${money(fix)}). Você investe cerca de ${money(inv)}/mês${pou?` e guarda ${money(pou)}/mês em poupanças`:''}; dá para aumentar com parte dessa folga.`}
+    :{c:'ok',t:'📈 Investir só o que sobra acima do colchão',p:`Hoje você investe cerca de ${money(inv)}/mês${pou?` (TFSA, Invest) e guarda mais ${money(pou)}/mês em poupanças`:''}. Mantenha, mas só aumente depois de ter um colchão de um mês de contas fixas (cerca de ${money(fix)}) além dos mínimos.`});
+  if(lb.v>=minSum-0.005&&out.length===1)out.unshift({c:'ok',t:'✅ Tudo tranquilo',p:`Nos próximos ${pc.P} dias os bancos somados nunca ficam abaixo de ${money(lb.v)} (em ${dm(lb.k)}).`});
+  $('cnBox').innerHTML=`<div class="plhd"><h3>💡 Conselhos</h3><span class="note">próximos ${pc.P} dias</span></div>`+out.slice(0,5).map(x=>`<div class="cn ${x.c}"><b>${x.t}</b>${x.p}${x.s?`<small>${x.s}</small>`:''}</div>`).join('')+`<p class="note" style="margin:10px 0 0;font-size:12px">O Libra calcula estes conselhos com os seus números. Não é consultoria financeira.</p>`}
+const dayDiff=(a,b)=>Math.round(dnum(b)-dnum(a));
+$('plBox').addEventListener('click',e=>{const pp=e.target.closest('[data-pp]'),pk=e.target.closest('[data-pk]');
+  if(pp){PPER=+pp.dataset.pp;PSEL=null;try{localStorage.setItem('libra.pper',PPER)}catch(x){}renderPlanos()}else if(pk){PSEL=pk.dataset.pk;renderPlanos()}});
+$('plBox').addEventListener('change',e=>{const cs=e.target.closest('[data-cs]'),cm=e.target.closest('[data-cm]');if(!cs&&!cm)return;const c=cortesCfg();
+  if(cs){const id=+cs.dataset.cs;c.skip=c.skip.filter(x=>x!==id);if(cs.checked)c.skip.push(id)}
+  if(cm){const id=+cm.dataset.cm,v=parseFloat(cm.value);if(v>0)c.min[id]=Math.round(v*100)/100;else delete c.min[id]}
+  saveCortes(c);const op=document.querySelector('.plcut')?.open;renderPlanos();if(op)document.querySelector('.plcut').open=true});
+const APPV='v58.7',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
