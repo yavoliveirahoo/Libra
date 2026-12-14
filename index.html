@@ -91,6 +91,10 @@ h3{margin:22px 0 6px;font-size:20px}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
 #dlg,#upd,#gEd,#mv,#cEd,#rpt,#shr{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
 #dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box,#shr .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dActs .dm3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;flex:1 1 100%}#dActs .dm3 .btn{flex:none}
+#dActs .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}#dActs .dgb{color:var(--bad)}#dActs .dgb.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+#dActs .dsub{flex:1 1 100%;display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px}#dActs .dsub[hidden]{display:none}#dActs .dsub.dsd{border-color:var(--bad)}
+#dActs .dst{font-size:13px;color:var(--mute)}#dActs .dg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dActs .dg2 .btn,#dActs .dsub>.btn{flex:none}#dActs .dg2 .btn:only-child{grid-column:1/-1}#dActs>[data-d=close]{flex:1 1 100%}
 #dlg h3,#upd h3{margin:0}.box .acts{margin-top:2px}.box .acts .btn{flex:1 1 45%}
 .it.pd{opacity:.55}.it.pd .ds::before{content:'✓ ';color:var(--ok);font-weight:800}
 .it.od{background:light-dark(#fff4cc,#3a2f00)}.it.od .ds::before{content:'? ';color:#b07800;font-weight:800}
@@ -1133,13 +1137,22 @@ function openDlg(id,orig){const i=S.items.find(x=>x.id===id);if(!i)return;
   $('dBankL').hidden=isT;
   if(!isT){const opts=(i.tipo==='d'?[['auto','Automático']]:[]).concat([['rbc',S.banks.rbc.name],['eq',S.banks.eq.name]]);
     $('dBank').innerHTML=opts.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');$('dBank').value=ov.bank||i.bank}
-  $('dActs').innerHTML=(rec?`<button class="btn pri" data-d="one">Só este</button><button class="btn" data-d="fwd">Este e os próximos</button>`+
+  if(i.card){$('dActs').innerHTML=(rec?`<button class="btn pri" data-d="one">Só este</button><button class="btn" data-d="fwd">Este e os próximos</button>`+
       (i.ov&&i.ov[orig]?`<button class="btn" data-d="reset">Voltar ao padrão</button>`:'')+`<button class="btn" data-d="skip">Remover só este</button>`
     :`<button class="btn pri" data-d="save">Salvar</button><button class="btn" data-d="del">Apagar</button>`)+
-    (i.card&&!itemPaid(i)?`<button class="btn pri" data-d="early">💳 Já paguei</button>`:'')+(isT&&i.st==='now'||i.card&&!itemPaid(i)&&(ov.date||orig)>TODAY?'':(ov.date||orig)>TODAY?`<button class="btn" data-d="today">📅 Trazer para hoje</button>`:`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;
+    (i.card&&!itemPaid(i)?`<button class="btn pri" data-d="early">💳 Já paguei</button>`:'')+(isT&&i.st==='now'||i.card&&!itemPaid(i)&&(ov.date||orig)>TODAY?'':(ov.date||orig)>TODAY?`<button class="btn" data-d="today">📅 Trazer para hoje</button>`:`<button class="btn" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`)+`<button class="btn" data-d="close">Cancelar</button>`;}
+  else{const canMv=!(isT&&i.st==='now');
+    $('dActs').innerHTML=`<div class="dm3"><button class="btn" type="button" data-m="mod">✏️ Modificar</button><button class="btn dgb" type="button" data-m="del">🗑 Apagar</button>${canMv?'<button class="btn" type="button" data-m="mov">📅 Mover</button>':''}</div><div class="dsub" id="dSub" hidden></div><button class="btn" data-d="close">Cancelar</button>`}
   $('dlg').classList.add('on');$('dVal').focus()}
+function dSubHTML(m){const{i,orig,rec}=DL,[y,mm,d]=parse(orig),dt=`${pad(d)}/${pad(mm)}/${y}`,ov=(i.ov||{})[orig]||{},cur=ov.date||orig;
+  if(m==='mod')return `<span class="dst">${rec?'Salvar a mudança em:':'Salvar valor, data e banco acima'}</span><div class="dg2">${rec?`<button class="btn pri" data-d="one">Só este (${dt})</button><button class="btn" data-d="fwd">Este e os próximos</button>`:'<button class="btn pri" data-d="save">Salvar</button>'}</div>${rec&&i.ov&&i.ov[orig]?'<button class="btn" data-d="reset">Voltar ao valor padrão</button>':''}`;
+  if(m==='del')return `<span class="dst" style="color:var(--bad)">${rec?'Apagar qual?':'Apagar este lançamento?'}</span><div class="dg2">${rec?`<button class="btn dgb" data-d="skip">Só este (${dt})</button><button class="btn dgb" data-d="endfwd">Este e os próximos (fim da série)</button>`:'<button class="btn dgb" data-d="del">Confirmar apagar</button>'}</div>`;
+  if(m==='mov')return `<span class="dst">Mover esta ocorrência:</span>`+(cur>TODAY?`<button class="btn pri" data-d="today">Trazer para o dia de hoje (${TODAY.slice(8)}/${TODAY.slice(5,7)})</button>`:`<button class="btn pri" data-d="paid">${(i.paid||[]).includes(orig)?'Desmarcar pago':'✓ Marcar como pago'}</button>`);return ''}
 const closeDlg=()=>{$('dlg').classList.remove('on');DL=null};
-$('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.closest('[data-d]');if(!b||!DL)return;
+$('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();
+  const mb=e.target.closest('[data-m]');if(mb&&DL){const m=mb.dataset.m,open=DL.m===m;DL.m=open?null:m;
+    document.querySelectorAll('#dActs [data-m]').forEach(x=>x.classList.toggle('on',!open&&x.dataset.m===m));
+    const sb=$('dSub');sb.hidden=open;sb.classList.toggle('dsd',m==='del');sb.innerHTML=open?'':dSubHTML(m);return}const b=e.target.closest('[data-d]');if(!b||!DL)return;
   const act=b.dataset.d,{i,orig}=DL;if(act==='close')return closeDlg();
   const val=Math.round(parseFloat($('dVal').value)*100)/100,date=$('dDate').value,bank=i.tipo==='t'?undefined:$('dBank').value;
   if((act==='one'||act==='fwd'||act==='save')&&(!(val>0)||!date))return toast('Confira valor e data');
@@ -1155,6 +1168,7 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();const b=e.target.c
   else if(act==='del'){S.items=S.items.filter(x=>x!==i);msg='Lançamento apagado'}
   else if(act==='today'){const ov=(i.ov||{})[orig]||{};if(DL.rec)editOne(i,orig,+(ov.val??i.val),TODAY,ov.bank);else i.date=TODAY;msg='Trazido para hoje: toque no ○ para pagar'}
   else if(act==='paid'){if((((i.ov||{})[orig]||{}).date||orig)>TODAY){closeDlg();return toast('Lançamento futuro: traga para hoje para pagar')}const p=i.paid||[];i.paid=p.includes(orig)?p.filter(k=>k!==orig):p.concat(orig);msg=i.paid.includes(orig)?'Marcado como pago':'Desmarcado'}
+  else if(act==='endfwd'){if(orig<=i.date){S.items=S.items.filter(x=>x!==i);msg='Série apagada'}else{i.until=addDays(orig,-1);msg='Série encerrada em '+dmc(i.until)}}
   else if(act==='skip'){i.skip=(i.skip||[]).concat(orig);if(i.ov)delete i.ov[orig];msg='Removido só nesta data'}
   else if(act==='reset'){delete i.ov[orig];msg='Voltou ao valor padrão'}
   else if(act==='one'){editOne(i,orig,val,date,bank);msg='Alterado só nesta data'}
@@ -1458,7 +1472,7 @@ $('lkRzNo').onclick=lkRzReset;
 $('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
 $('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
   try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
-const APPV='v58.5',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v58.6',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
