@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1116">
 <meta name="color-scheme" content="light dark">
-<script>try{var t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark'||t==='blue')document.documentElement.setAttribute('data-theme',t==='blue'?'dark':t);if(t==='blue')document.documentElement.classList.add('dk','bl')}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Libra">
@@ -262,6 +262,31 @@ h3{margin:22px 0 6px;font-size:20px}
 .dk .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
 .dk .day.now .it{background:#12232A;border-top-color:#1F4552}
 .dk .day .it.od{background:#3a2f00}
+:root.bl{--bg:#0E1319;--ink:#E6EBF1;--mute:#9FB0C3;--line:#2C3A4A;--card:#18202A}
+/* v58.3: tema Azul (aço) */
+.dk.bl .tbox,.dk.bl .sum div{border:1px solid #2C3A4A}.dk.bl .tbox h4{color:#9CC4FF}
+.dk.bl .btn{border-color:#2C3A4A}
+.dk.bl .day{background:#18202A;border-color:#2C3A4A;padding:0 0 4px;overflow:hidden}
+.dk.bl .dh{background:#202B38;border-bottom:1px solid #2C3A4A;padding:8px 12px;align-items:center}
+.dk.bl .dh .dn{border:1px solid #7FB2FF;border-radius:8px;padding:0 8px;color:#9CC4FF}
+.dk.bl .dh .wd{color:#9FB0C3;font-weight:600}
+.dk.bl .dh .bs .neg{color:#FF8A80}.dk.bl .dh .bs .low{color:#FFB366}
+.dk.bl .day .it{padding:7px 12px;border-top-color:#253244}
+.dk.bl .day.now{border:2px solid #2F6BC4;box-shadow:none}
+.dk.bl .day.now .dh{background:#2F6BC4;border-bottom-color:#2F6BC4;color:#fff;padding:10px 12px}
+.dk.bl .day.now .dh .dn{background:#fff;border-color:#fff;color:#2F6BC4;font-size:22px;padding:0 9px}
+.dk.bl .day.now .dh .wd{color:#D6E4F7;font-size:14px}
+.dk.bl .day.now .dh .bs span{color:#fff}.dk.bl .day.now .dh .bs .neg{color:#FFD0CC}.dk.bl .day.now .dh .bs .low{color:#FFE0A3}
+.dk.bl .day.now .dh .dot{box-shadow:0 0 0 1.5px #fff}
+.dk.bl .day.now .it{background:#1C2635;border-top-color:#2C3A4A}
+.dk.bl .day .it.od{background:#3a2f00}
+.dk.bl input,.dk.bl select,.dk.bl textarea{background:#243142;border-color:#4A5E76;color:#E6EBF1}
+.dk.bl input::placeholder,.dk.bl textarea::placeholder{color:#8FA6BF}
+.dk.bl input:focus,.dk.bl select:focus,.dk.bl textarea:focus{outline:none;border-color:#7FB2FF;box-shadow:0 0 0 3px #7FB2FF40}
+.dk.bl label{color:#C9D5E3}
+.dk.bl .btn.pri{background:#7FB2FF;color:#0E1319;border-color:#7FB2FF}
+.dk.bl .dgrid .gh{background:#202B38}.dk.bl .dgrid .r-now{background:#1C2635}
+.dk.bl .chips button.on{background:#7FB2FF;color:#0E1319;border-color:#7FB2FF}
 /* v27: dia abaixo do mínimo (amarelo) e negativo (vermelho) */
 .stag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
 .lt .day.st-low{border-color:#F2D27A}.lt .day.st-low .dh{background:#FFF4CC;border-bottom-color:#F2D27A}
@@ -451,6 +476,7 @@ h3{margin:22px 0 6px;font-size:20px}
       <label><input type="radio" name="th" value="auto"> Automático</label>
       <label><input type="radio" name="th" value="light"> ☀️ Claro</label>
       <label><input type="radio" name="th" value="dark"> 🌙 Escuro</label>
+      <label><input type="radio" name="th" value="blue"> 🔵 Azul</label>
     </div>
     <p class="note" style="margin:0">Automático segue o modo claro/escuro do celular ou PC.</p>
     <h3>Segurança</h3>
@@ -1452,7 +1478,7 @@ $('lkRzNo').onclick=lkRzReset;
 $('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
 $('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
   try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
-const APPV='v58.2',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v58.3',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
@@ -1498,17 +1524,17 @@ document.addEventListener('pointerup',swEnd);document.addEventListener('pointerc
 document.addEventListener('click',e=>{if(Date.now()-NOCLICK<350&&e.target.closest('.sw')){e.stopPropagation();e.preventDefault()}},true);
 // ===== Tema
 let SETBYME=false;
-let THEME='auto';try{const t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark')THEME=t}catch(e){}
+let THEME='auto';try{const t=localStorage.getItem('libra.theme');if(t==='light'||t==='dark'||t==='blue')THEME=t}catch(e){}
 function applyTheme(){const r=document.documentElement;
   if(THEME==='auto'){if(SETBYME)r.removeAttribute('data-theme');SETBYME=false}
-  else{r.setAttribute('data-theme',THEME);SETBYME=true}
-  const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  const cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',THEME==='auto'?'light dark':THEME);
-  r.classList.toggle('lt',!dark);r.classList.toggle('dk',dark);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0e1116':'#FBF5E1');
+  else{r.setAttribute('data-theme',THEME==='blue'?'dark':THEME);SETBYME=true}
+  const dark=THEME==='dark'||THEME==='blue'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const cs=document.querySelector('meta[name=color-scheme]');if(cs)cs.setAttribute('content',THEME==='auto'?'light dark':THEME==='blue'?'dark':THEME);
+  r.classList.toggle('lt',!dark);r.classList.toggle('dk',dark);r.classList.toggle('bl',THEME==='blue');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',THEME==='blue'?'#0E1319':dark?'#0e1116':'#FBF5E1');
   document.querySelectorAll('[name=th]').forEach(x=>x.checked=x.value===THEME);
   if($('sPrev').classList.contains('on'))drawChart()}
-document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':'Tema claro')});
+document.querySelectorAll('[name=th]').forEach(x=>x.onchange=()=>{THEME=x.value;try{localStorage.setItem('libra.theme',THEME)}catch(e){}applyTheme();toast(THEME==='auto'?'Tema automático':THEME==='dark'?'Tema escuro':THEME==='blue'?'Tema azul':'Tema claro')});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(THEME==='auto')applyTheme()});
 applyTheme();
 // ===== Importar extrato do banco (RBC / EQ)
