@@ -470,7 +470,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v57</p>
+    <p class="note">Versão do app: v57.1</p>
   </div>
 </section>
 </main>
@@ -789,7 +789,7 @@ function renderDesk(days,alerts,start,end){
   const G=S.goal,meta=+G.meta||0;let gH='<p class="note" style="margin:0">Sem meta definida. Defina na aba Previsão.</p>';
   if(meta){const ms=TODAY.slice(0,8)+'01';let done=0;Object.keys(days).forEach(k=>{if(k<ms||k>me||k<S.start)return;B.forEach(b=>days[k].it[b].forEach(i=>{if(isSav(i)&&isPaid(i))done+=+i.val}))});
     gH=`<div style="display:flex;justify-content:space-between;font-size:14px"><span>Guardado</span><b>${money(done)} de ${money(meta)}</b></div><div class="gbar"><i style="width:${Math.min(100,done/meta*100)}%"></i></div>`}
-  $('dSide').innerHTML=`<div class="tbox"><h4>Plano</h4>${plH}</div>
+  $('dSide').innerHTML=`${(PEND3=cardPending()).length?`<div class="tbox" style="padding:0;background:none;display:grid;gap:8px">${pendHTML(PEND3)}</div>`:''}<div class="tbox"><h4>Plano</h4>${plH}</div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.slice(0,10).map(i=>`<div class="nx" data-id="${i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b>${money(+i.val)}</b></div>`).join(''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     ${(S.cards||[]).length?`<div class="tbox"><h4>Faturas</h4>${S.cards.map(c=>{const{cur}=cardNext(c);return cur?`<div class="nx" data-id="${cur.id}" data-o="${cur.date}"><span class="dt">${dm(cur.date)}</span><span class="ds">${esc(c.name)}${cur.est?' <span class="tag">estim.</span>':''}</span><b>${money(cur.val)}</b></div>`:''}).join('')}</div>`:''}
     <div class="tbox"><h4>Meta de poupança</h4>${gH}</div>`;
@@ -1024,7 +1024,7 @@ document.addEventListener('keydown',e=>{
   else if(onCal&&e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}
   else if(onCal&&e.key==='ArrowRight'){e.preventDefault();$('next').click()}
   else if(k==='h'){e.preventDefault();if(!onCal)$('tCal').click();[vy,vm]=parse(TODAY);renderCal();setTimeout(()=>{const r=$(innerWidth>=1000?'hojeD':'hoje');if(r)r.scrollIntoView({block:'center',behavior:'smooth'})},60)}});
-$('dSide').onclick=e=>{const b=e.target.closest('[data-dpl]');if(b){const a=DPLAN[+b.dataset.dpl];if(!a)return;
+$('dSide').onclick=e=>{const ps=e.target.closest('[data-ps]');if(ps)return savePend(PEND3,+ps.dataset.ps,document.querySelector(`#dSide [data-pv="${ps.dataset.ps}"]`));const b=e.target.closest('[data-dpl]');if(b){const a=DPLAN[+b.dataset.dpl];if(!a)return;
     const date=a.date<TODAY?TODAY:a.date,t={id:newId(),tipo:'t',from:a.o,to:a.b,val:a.amt,date,rec:'1',st:date===TODAY?'now':'sched',desc:'Transferência'};
     S.items.push(t);save();all();toast(`Agendada ${date.slice(8)}/${date.slice(5,7)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)});return}
   const x=e.target.closest('[data-id]');if(x)openDlg(+x.dataset.id,x.dataset.o)};
@@ -1601,13 +1601,14 @@ function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!i
     const n0=S.items.length;S.items=S.items.filter(i=>i.card!==c.id||want.has(i.close)||itemPaid(i));if(S.items.length!==n0)ch=true});
   const ids=new Set(S.cards.map(c=>c.id)),n1=S.items.length;S.items=S.items.filter(i=>!i.card||ids.has(i.card)||itemPaid(i));if(S.items.length!==n1)ch=true;
   return ch}
-function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-62),TODAY).forEach(close=>{if(close>TODAY||(c.amounts||{})[close]!=null)return;
-  const due=dueFor(c,close);if(due<TODAY||(c.after&&due<=c.after)||due<S.start)return;const it=S.items.find(i=>i.card===c.id&&i.close===close);if(it&&itemPaid(it))return;out.push({c,close,due})}));return out}
+function cardPending(){const out=[];(S.cards||[]).forEach(c=>closings(c,addDays(TODAY,-120),TODAY).forEach(close=>{if(close>TODAY||(c.amounts||{})[close]!=null)return;
+  const due=dueFor(c,close);if((c.after&&due<=c.after)||due<S.start)return;const it=S.items.find(i=>i.card===c.id&&i.close===close);if(it&&itemPaid(it))return;out.push({c,close,due})}));return out}
 function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date));return{cur:it[0],nxt:it[1]}}
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
-  ${(()=>{const v=cardTx(p.c).length?r2c(cycRaw(p.c,p.close)+planOf(p.c,p.close)):amtOf(p.c,p.close);return v?`<span class="note" style="margin:0">Qual o valor da fatura real? O Libra somou ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${(cardTx(p.c).length?r2c(cycRaw(p.c,p.close)+planOf(p.c,p.close)):amtOf(p.c,p.close))||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+  ${(()=>{const r=cardTx(p.c).length?cycRaw(p.c,p.close):0,nc=nextClose(p.c,p.close),pg=cardTx(p.c).filter(t=>isPay(t)&&t.d>p.close&&(!nc||t.d<=nc)).sort((a,b)=>a.d.localeCompare(b.d))[0];
+    const v=r>0?r2c(r+planOf(p.c,p.close)):pg?r2c(-pg.v):null;p.pre=v;return `<span class="note" style="margin:0">Qual o valor da fatura real? ${r>0?'O Libra somou '+money(v)+'.':pg?'O Notion não tem as compras deste ciclo; o pagamento de '+dmc(pg.d)+' foi '+money(v)+'.':'O Notion não tem as compras deste ciclo: digite o valor da fatura do banco.'}</span>`})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${p.pre||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
 const ntFresh=p=>false;
 const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 // --- lançamentos dos cartões (Fred → Notion → /lancamentos)
