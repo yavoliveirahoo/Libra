@@ -470,7 +470,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v57.1</p>
+    <p class="note">Versão do app: v57.2</p>
   </div>
 </section>
 </main>
@@ -1614,7 +1614,7 @@ const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valo
 // --- lançamentos dos cartões (Fred → Notion → /lancamentos)
 const isPay=t=>t.v<0&&/pagamento|payment/i.test(t.k+' '+t.s);
 const recNm=s=>nnm(String(s).replace(/\s*\d+\s*\/\s*\d+\s*$/,''));
-function cardTx(c){const ov=S.txo||{},L=[...((S.ntl&&S.ntl.d)||[]),...(S.ntx||[])].map(t=>ov[t.i]?{...t,...ov[t.i]}:t).filter(t=>!t.x),a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
+function cardTx(c){const ov=S.txo||{},seen=new Set(),L=[...((S.ntl&&S.ntl.d)||[]),...(S.ntx||[])].filter(t=>!t.i||(seen.has(t.i)?false:(seen.add(t.i),true))).map(t=>ov[t.i]?{...t,...ov[t.i]}:t).filter(t=>!t.x),a=nnm(c.name);return L.filter(t=>{const b=nnm(t.cn);return b&&(b.includes(a)||a.includes(b))})}
 const cycOf=(c,d)=>closings(c,d,addDays(d,40)).find(k=>k>=d);
 // em qual fatura a compra cai: coluna "Fatura" do Notion, senão a data da compra — compras no dia do fechamento ou na véspera vão para a próxima
 function txCyc(c,t){if(t.f){const k=cycOf(c,addDays(t.f,-3));if(k)return k}const k=cycOf(c,t.d);return dayN(t.d,k)<=1?cycOf(c,addDays(k,1)):k}
@@ -1751,7 +1751,7 @@ async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)ret
         if(row&&typeof row.fatura_atual==='number'&&row.fatura_atual>=0){hit++;c.nt={...(typeof row.limite==='number'&&row.limite>0?{lim:Math.round(row.limite*100)/100}:{}),v:Math.round(row.fatura_atual*100)/100,d:/^\d{4}-\d{2}-\d{2}$/.test(row.atualizado_em||'')?row.atualizado_em:TODAY}}});
       let nl=0;try{const r2=await fetch(n.url.replace(/\/cartoes$/,'/lancamentos')+'?dias=400',{cache:'no-store'});const j2=await r2.json().catch(()=>null);
         if(r2.ok&&j2&&Array.isArray(j2.lancamentos)){S.ntl={t:Date.now(),since:/^\d{4}-\d{2}-\d{2}$/.test(j2.desde||'')?j2.desde:addDays(TODAY,-120),
-          d:j2.lancamentos.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number').slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40),...(/^\d{4}-\d{2}-\d{2}$/.test(x.fatura||'')?{f:x.fatura}:{})}))};nl=S.ntl.d.length}}catch(e2){}
+          d:j2.lancamentos.filter((x,ix,a)=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number'&&(!x.id||a.findIndex(y=>y&&y.id===x.id)===ix)).slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40),...(/^\d{4}-\d{2}-\d{2}$/.test(x.fatura||'')?{f:x.fatura}:{})}))};nl=S.ntl.d.length}}catch(e2){}
       if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões · ${nl} lançamentos`)}}
   catch(e){err=location.hostname.endsWith('github.io')?'Não consegui falar com a função. Confira o link e a internet.':'O Notion só responde no app aberto pelo GitHub Pages.'}
   NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);syncCards();save();all()}
