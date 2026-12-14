@@ -108,6 +108,7 @@ h3{margin:22px 0 6px;font-size:20px}
 #pRange{gap:4px}#pRange .btn{min-height:36px;padding:4px 10px}#pRange .btn.on{background:var(--ink);color:var(--bg)}
 .bar{height:12px;border-radius:6px;background:var(--card);overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ok)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.sreg[hidden]{display:none!important}.scp{display:grid;grid-template-columns:1fr 1.25fr .9fr 30px;gap:6px;align-items:end;margin-top:6px}.scp input,.scp select{min-height:38px;padding:6px 8px;font-size:15px}.scp .x{min-height:38px}
 .plbox{border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;background:var(--card)}
 .plbox h3{margin:0;font-size:17px}.plhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .plper{display:flex;gap:6px}.plper button,.plc{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:4px 11px;font:600 13px Figtree,sans-serif;cursor:pointer}.plper button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -433,11 +434,19 @@ h3{margin:22px 0 6px;font-size:20px}
   <h3>E se…</h3>
   <p class="note" style="margin:0 0 8px">Teste uma despesa ou receita sem salvar. O gráfico mostra como ficaria.</p>
   <form id="sf">
-    <div class="seg"><label><input type="radio" name="st" value="d" checked> Despesa</label><label><input type="radio" name="st" value="r"> Receita</label><label><input type="radio" name="st" value="t"> Transferência</label></div>
-    <label>Descrição<input id="sDesc" maxlength="60" placeholder="Conserto do carro"></label>
-    <div class="row"><label>Valor (CA$)<input id="sVal" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+    <div class="seg"><label><input type="radio" name="st" value="d" checked> Despesa</label><label><input type="radio" name="st" value="r"> Receita</label><label><input type="radio" name="st" value="t"> Transferência</label><label><input type="radio" name="st" value="c"> 💳 Cartão</label></div>
+    <div id="sCard" hidden>
+      <label>Fatura<select id="scF"></select></label>
+      <label>Valor da fatura (CA$)<input id="scTot" type="number" step="0.01" min="0.01" inputmode="decimal"></label>
+      <div class="sw2" id="scMode" style="margin:8px 0"><button type="button" data-scm="d" class="on">Outra data</button><button type="button" data-scm="s">Dividir</button></div>
+      <div id="scParts"></div>
+      <button type="button" class="btn" id="scAdd" hidden style="margin-top:6px">+ Adicionar parte</button>
+      <p class="note" id="scNote" style="margin:6px 0"></p>
+    </div>
+    <label class="sreg">Descrição<input id="sDesc" maxlength="60" placeholder="Conserto do carro"></label>
+    <div class="row sreg"><label>Valor (CA$)<input id="sVal" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
     <label>Data<input id="sDate" type="date" required></label></div>
-    <div class="row"><label>Banco<select id="sBank"><option value="auto">Automático</option><option value="rbc">RBC</option><option value="eq">EQ</option></select></label>
+    <div class="row sreg"><label>Banco<select id="sBank"><option value="auto">Automático</option><option value="rbc">RBC</option><option value="eq">EQ</option></select></label>
     <label>Repetir<select id="sRec"><option value="1">Uma vez</option><option value="w">Toda semana</option><option value="q">A cada 2 semanas</option><option value="m">Todo mês</option></select></label></div>
     <button class="btn pri" type="submit">Simular</button>
   </form>
@@ -1198,7 +1207,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DL)closeDlg()});
 // ===== Previsão: gráfico (7), E se (8), Meta (9)
 let PR=60,SIM=[],PTS=null,PLAN=[];
 S.goal=S.goal||{meta:0,dest:'TFSA',keys:'TFSA, Invest'};
-function simWith(extra,end){const keep=S.items;S.items=keep.concat(extra);try{return simulate(end)}finally{S.items=keep}}
+function simItems(extra){let its=S.items.slice();const add=[];extra.forEach(x=>{if(!x.cs){add.push(x);return}
+  const t=its.find(i=>i.id===x.cs.itemId);if(!t)return;const rest=r2c(x.cs.tot-x.cs.parts.reduce((a,p)=>a+p.val,0));
+  its=its.filter(i=>i!==t);if(rest>0.005)its.push({...t,val:rest});x.cs.parts.forEach((p,j)=>add.push({id:x.id*100-j,tipo:'d',desc:t.desc+' · parte',val:p.val,date:p.date,bank:p.bank,rec:'1'}))});return its.concat(add)}
+function simWith(extra,end){const keep=S.items;S.items=simItems(extra);try{return simulate(end)}finally{S.items=keep}}
 function series(days,from,n){const out=[];for(let i=0;i<=n;i++){const k=addDays(from,i);if(days[k])out.push({k,rbc:days[k].rbc,eq:days[k].eq})}return out}
 function drawChart(){
   const svg=$('pSvg'),Wd=svg.clientWidth,H=svg.clientHeight;if(!PTS||!Wd)return;
@@ -1249,7 +1261,7 @@ function renderPrev(){
   $('pAl').innerHTML=`<li class="plh">Plano para ficar acima do mínimo${SIM.length?' (com a simulação)':''}<small>Próximos ${PR} dias. Cada passo já conta com os anteriores.</small></li>`+
     (ln.length?ln.join(''):`<li class="pl ok"><span class="pt">✅ Nenhum dia abaixo do mínimo${SIM.length?'. A simulação cabe!':'.'}</span></li>`);
   // lista simulada
-  $('sList').innerHTML=SIM.map((i,ix)=>{const[,m,d]=parse(i.date);return `<li><div><b>${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${pad(d)}/${pad(m)} · ${RECL[i.rec]} · ${i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):i.bank==='auto'?'automático':nm(i.bank)}</small></div><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'⇄ ':'−'}${money(i.val)}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}).join('');
+  $('sList').innerHTML=SIM.map((i,ix)=>{if(i.cs){const c=i.cs,rest=r2c(c.tot-c.parts.reduce((a,p)=>a+p.val,0));return `<li><div><b>💳 ${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${c.parts.map(p=>money(p.val)+' em '+dmc(p.date)+' · '+nm(p.bank)).join(' + ')}${rest>0.005?' + '+money(rest)+' no vencimento '+dmc(c.due):''}</small></div><b style="color:var(--bad)">−${money(c.tot).replace('−','')}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}const[,m,d]=parse(i.date);return `<li><div><b>${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${pad(d)}/${pad(m)} · ${RECL[i.rec]} · ${i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):i.bank==='auto'?'automático':nm(i.bank)}</small></div><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'⇄ ':'−'}${money(i.val)}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}).join('');
   $('sActs').hidden=!SIM.length;
   renderGoal(b0.days);
 }
@@ -1309,17 +1321,46 @@ $('pAl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=
   S.items.push(t);save();all();toast(`Agendada ${dm2(date)}: ${money(a.amt)} ${S.banks[a.o].name} ➡ ${S.banks[a.b].name}`,()=>{S.items=S.items.filter(i=>i.id!==t.id)})};
 const dm2=k=>k.slice(8)+'/'+k.slice(5,7);
 $('pRange').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;PR=+b.dataset.r;document.querySelectorAll('#pRange .btn').forEach(x=>x.classList.toggle('on',x===b));renderPrev()};
-const syncSt=()=>{const t=document.querySelector('[name=st]:checked').value;bankSel($('sBank'),t);const sd=$('sDesc');sd.readOnly=t==='t';if(t==='t')sd.value='Transfer Manual';else if(sd.value==='Transfer Manual')sd.value='';$('sBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco'};
+const syncSt=()=>{const t=document.querySelector('[name=st]:checked').value,isC=t==='c';$('sCard').hidden=!isC;document.querySelectorAll('#sf .sreg').forEach(x=>x.hidden=isC);$('sVal').required=$('sDate').required=!isC;if(isC){scFill();return}bankSel($('sBank'),t);const sd=$('sDesc');sd.readOnly=t==='t';if(t==='t')sd.value='Transfer Manual';else if(sd.value==='Transfer Manual')sd.value='';$('sBank').closest('label').firstChild.textContent=t==='t'?'De ➡ Para':'Banco'};
 document.querySelectorAll('[name=st]').forEach(r=>r.onchange=syncSt);
 $('sDate').value=TODAY;
-$('sf').onsubmit=e=>{e.preventDefault();const val=Math.round(parseFloat($('sVal').value)*100)/100,date=$('sDate').value;if(!(val>0)||!date)return;
+// ===== v58.8 E se… com cartão: pagar a fatura fechada em outra data ou dividir
+let SCM='d';
+const scList=()=>{const seen=new Set();return S.items.filter(i=>i.card&&!itemPaid(i)).sort((a,b)=>a.date.localeCompare(b.date)).filter(i=>seen.has(i.card)?false:(seen.add(i.card),true))};
+function scRow(p,ix){return `<div class="scp" data-ix="${ix}"><label>Valor<input type="number" step="0.01" min="0.01" inputmode="decimal" data-sv value="${p.val??''}"></label><label>Data<input type="date" data-sd value="${p.date}"></label><label>Banco<select data-sb><option value="rbc"${p.bank==='rbc'?' selected':''}>${nm('rbc')}</option><option value="eq"${p.bank==='eq'?' selected':''}>${nm('eq')}</option></select></label>${SCM==='s'&&ix>0?`<button type="button" class="x" data-sr="${ix}" aria-label="Remover parte">×</button>`:'<span></span>'}</div>`}
+function scFill(){const L=scList(),cur=$('scF').value;
+  $('scF').innerHTML=L.length?L.map(i=>`<option value="${i.id}">${esc(i.desc)} · vence ${dmc(i.date)} · ${money(+i.val)}${i.est?' (aberta, parcial)':''}</option>`).join(''):'<option value="">Nenhuma fatura em aberto</option>';
+  if(L.some(i=>String(i.id)===cur))$('scF').value=cur;scPick()}
+function scPick(){const t=S.items.find(i=>i.id===+$('scF').value);$('scTot').value=t?t.val:'';scParts(t?[{val:SCM==='d'?t.val:'',date:TODAY,bank:t.bank==='eq'?'eq':'rbc'}]:[])}
+function scParts(P){document.querySelectorAll('#scMode button').forEach(b=>b.classList.toggle('on',b.dataset.scm===SCM));$('scAdd').hidden=SCM!=='s';
+  $('scParts').innerHTML=P.map(scRow).join('');if(SCM==='d')$('scParts').querySelectorAll('[data-sv]').forEach(x=>{x.readOnly=true;x.value=$('scTot').value});scNote()}
+function scRead(){return[...document.querySelectorAll('#scParts .scp')].map(r=>({val:Math.round(parseFloat(r.querySelector('[data-sv]').value)*100)/100,date:r.querySelector('[data-sd]').value,bank:r.querySelector('[data-sb]').value}))}
+function scNote(){const t=S.items.find(i=>i.id===+$('scF').value);if(!t){$('scNote').textContent='Não há fatura em aberto para simular.';return}
+  const tot=+$('scTot').value||0,P=scRead(),sum=P.reduce((a,p)=>a+(p.val>0?p.val:0),0),rest=r2c(tot-sum),late=P.some(p=>p.date>t.date);
+  $('scNote').innerHTML=(SCM==='s'?(rest>0.005?`O que sobrar (${money(rest)}) fica no vencimento ${dmc(t.date)}, no banco de sempre.`:rest<-0.005?`<b style="color:var(--bad)">As partes passam do valor da fatura em ${money(-rest)}.</b>`:'Fatura toda dividida.'):`Vencimento original: ${dmc(t.date)}.`)+(t.est?' Fatura ainda aberta: ajuste o valor se souber o total.':'')+(late?' <b style="color:var(--bad)">Depois do vencimento pode ter juros e multa.</b>':'')}
+$('scF').onchange=scPick;
+$('scTot').oninput=()=>{if(SCM==='d')$('scParts').querySelectorAll('[data-sv]').forEach(x=>x.value=$('scTot').value);scNote()};
+$('scMode').onclick=e=>{const b=e.target.closest('[data-scm]');if(!b)return;SCM=b.dataset.scm;const P=scRead();if(SCM==='d')P.splice(1);if(SCM==='s'&&P[0])P[0].val='';if(SCM==='d'&&P[0])P[0].val=+$('scTot').value;scParts(P.length?P:[{val:'',date:TODAY,bank:'rbc'}])};
+$('scAdd').onclick=()=>{const P=scRead();const used=P.map(p=>p.bank);P.push({val:'',date:TODAY,bank:used.includes('rbc')?'eq':'rbc'});scParts(P)};
+$('scParts').addEventListener('input',scNote);$('scParts').addEventListener('change',scNote);
+$('scParts').addEventListener('click',e=>{const x=e.target.closest('[data-sr]');if(!x)return;const P=scRead();P.splice(+x.dataset.sr,1);scParts(P)});
+function scSubmit(){const t=S.items.find(i=>i.id===+$('scF').value);if(!t)return toast('Escolha uma fatura');const tot=Math.round(parseFloat($('scTot').value)*100)/100;if(!(tot>0))return toast('Digite o valor da fatura');
+  const P=scRead().filter(p=>p.val>0&&p.date);if(!P.length)return toast(SCM==='s'?'Preencha ao menos uma parte':'Escolha a data');
+  if(r2c(tot-P.reduce((a,p)=>a+p.val,0))<-0.005)return toast('As partes passam do valor da fatura');
+  SIM=SIM.filter(x=>!(x.cs&&x.cs.itemId===t.id));SIM.push({id:-(SIM.length+1),tipo:'d',desc:t.desc,val:tot,date:P[0].date,rec:'1',bank:P[0].bank,cs:{itemId:t.id,card:t.card,close:t.close,due:t.date,tot,parts:P}});
+  renderPrev();$('pFig').scrollIntoView({behavior:'smooth',block:'center'})}
+$('sf').onsubmit=e=>{e.preventDefault();if(document.querySelector('[name=st]:checked').value==='c')return scSubmit();const val=Math.round(parseFloat($('sVal').value)*100)/100,date=$('sDate').value;if(!(val>0)||!date)return;
   const tipo=document.querySelector('[name=st]:checked').value;
   const si={id:-(SIM.length+1),tipo,desc:tipo==='t'?'Transfer Manual':($('sDesc').value.trim()||(tipo==='d'?'Despesa simulada':'Receita simulada')),val,date,rec:$('sRec').value};
   if(tipo==='t'){si.from=$('sBank').value;si.to=otherB(si.from);si.st='sched'}else si.bank=$('sBank').value;SIM.push(si);
   $('sVal').value='';if(tipo!=='t')$('sDesc').value='';renderPrev();$('pFig').scrollIntoView({behavior:'smooth',block:'center'})};
 $('sList').onclick=e=>{const x=e.target.closest('[data-sx]');if(x){SIM.splice(+x.dataset.sx,1);renderPrev()}};
 $('sClear').onclick=()=>{SIM=[];renderPrev()};
-$('sSave').onclick=()=>{const snap=JSON.stringify(S.items),n=SIM.length;SIM.forEach(i=>S.items.push({...i,id:newId()}));SIM=[];save();all();toast(n+' lançamento(s) salvo(s)',()=>{S.items=JSON.parse(snap)})};
+$('sSave').onclick=()=>{const snap=JSON.stringify(S.items),csnap=JSON.stringify(S.cards||[]),n=SIM.length;
+  SIM.forEach(i=>{if(!i.cs){S.items.push({...i,id:newId()});return}const x=i.cs,c=(S.cards||[]).find(z=>z.id===x.card),t=S.items.find(z=>z.id===x.itemId);if(!c||!t)return;
+    const pp0=(c.pp||{})[x.close]||0;if(Math.abs(x.tot-t.val)>0.005)c.amounts={...(c.amounts||{}),[x.close]:r2c(x.tot+pp0)};
+    x.parts.forEach(p=>{S.items.push({id:newId(),tipo:'d',desc:`${c.name} · pagamento`,val:p.val,date:p.date,bank:p.bank,rec:'1'});c.pp={...(c.pp||{}),[x.close]:r2c(((c.pp||{})[x.close]||0)+p.val)}})});
+  SIM=[];syncCards();save();all();toast(n+' simulação(ões) salva(s)',()=>{S.items=JSON.parse(snap);S.cards=JSON.parse(csnap)})};
 // ===== Backup em arquivo
 let DLS=null;
 if(window.claude&&claude.use)claude.use('downloads').then(d=>{DLS=d}).catch(()=>{});
@@ -1494,7 +1535,7 @@ function cortesCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('libra.cor
 function saveCortes(c){try{localStorage.setItem('libra.cortes',JSON.stringify(c))}catch(e){}}
 const monthF=r=>r==='w'?52/12:r==='q'?26/12:r==='m'?1:0;
 const isInv=i=>/tfsa|rrsp|invest|poupan|save|saving/i.test(i.desc||''),isInv2=i=>/tfsa|rrsp|invest/i.test(i.desc||'');
-function planCalc(P){const from=TODAY<S.start?S.start:TODAY,end=addDays(from,P),{days}=simulate(end),K=[];for(let k=from;k<=end;k=addDays(k,1))if(days[k])K.push(k);
+function planCalc(P){const from=TODAY<S.start?S.start:TODAY,end=addDays(from,P),{days}=SIM.length?simWith(SIM,end):simulate(end),K=[];for(let k=from;k<=end;k=addDays(k,1))if(days[k])K.push(k);
   const base=K.map(k=>days[k].rbc+days[k].eq),minSum=(+S.banks.rbc.min||0)+(+S.banks.eq.min||0),cfg=cortesCfg(),cuts=[];
   const lb0=(()=>{let m=Infinity,kk=K[0];K.forEach((k,t)=>{if(base[t]<m){m=base[t];kk=k}});return kk})(),cm=lb0.slice(0,7);
   // cortes só no mês do aperto e até o pior dia ("pula o mês")
@@ -1575,7 +1616,7 @@ $('plBox').addEventListener('change',e=>{const cs=e.target.closest('[data-cs]'),
   if(cs){const id=+cs.dataset.cs;c.skip=c.skip.filter(x=>x!==id);if(cs.checked)c.skip.push(id)}
   if(cm){const id=+cm.dataset.cm,v=parseFloat(cm.value);if(v>0)c.min[id]=Math.round(v*100)/100;else delete c.min[id]}
   saveCortes(c);const op=document.querySelector('.plcut')?.open;renderPlanos();if(op)document.querySelector('.plcut').open=true});
-const APPV='v58.7',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v58.8',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
