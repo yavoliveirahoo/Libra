@@ -127,6 +127,8 @@ h3{margin:22px 0 6px;font-size:20px}
 .hb{border:0;background:none;color:var(--ink);width:44px;height:40px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
 .hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hb.on{background:var(--card);color:var(--rbc)}
+#lock .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px}
+#lock .rz{border:1px solid var(--bad);border-radius:14px;padding:18px}#lock #lkRzIn{letter-spacing:normal;text-align:left;font-size:16px;margin-top:6px}#lock .rzdel{background:none;color:var(--bad);border-color:var(--bad);opacity:.55}#lock .rzdel.ok{opacity:1}
 #lock{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:20px}
 .lk{display:grid;gap:12px;width:100%;max-width:320px;text-align:center}.lk input{text-align:center;font-size:22px;letter-spacing:.3em}
 .sec{display:grid;gap:10px;background:var(--card);border-radius:12px;padding:12px}
@@ -508,8 +510,17 @@ h3{margin:22px 0 6px;font-size:20px}
   <button class="btn pri" type="submit" id="lkGo">Desbloquear</button>
   <button class="btn" type="button" id="lkBio" hidden>👆 Usar digital</button>
   <p class="note" id="lkMsg" style="margin:0;min-height:1.2em"></p>
-  <p class="note" style="margin:0">Esqueceu o PIN? Os dados só voltam por um backup em arquivo.</p>
+  <button type="button" id="lkForgot" class="lnk">Esqueceu o PIN?</button>
   <p class="note appv" style="margin:6px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px"></p>
+</form>
+<form class="lk rz" id="lkRz" autocomplete="off" hidden>
+  <h3 style="margin:0;color:var(--bad)">Apagar tudo deste aparelho?</h3>
+  <p style="margin:0">Lançamentos, cartões e ajustes somem deste celular. Só voltam por um backup em arquivo ou pela sincronização.</p>
+  <p class="note" id="lkRzBk" style="margin:0"></p>
+  <label style="text-align:left">Para confirmar, digite <b>APAGAR</b><input id="lkRzIn" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="10"></label>
+  <p class="note" id="lkRzMsg" style="margin:0;min-height:1.2em;color:var(--bad)"></p>
+  <button class="btn rzdel" type="submit" id="lkRzGo">Apagar tudo</button>
+  <button class="btn pri" type="button" id="lkRzNo">Cancelar</button>
 </form></div>
 <div id="gEd" role="dialog" aria-modal="true" aria-labelledby="geT"><div class="box">
   <h3 id="geT">Editar meta</h3>
@@ -1280,7 +1291,7 @@ $('sSave').onclick=()=>{const snap=JSON.stringify(S.items),n=SIM.length;SIM.forE
 // ===== Backup em arquivo
 let DLS=null;
 if(window.claude&&claude.use)claude.use('downloads').then(d=>{DLS=d}).catch(()=>{});
-function showLast(){const t=S.lastBackup;$('bLast').textContent=t?'Último backup em arquivo: '+new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Nenhum backup em arquivo ainda.'}
+function showLast(){const t=S.lastBackup;try{if(t)localStorage.setItem('libra.lastbk',t)}catch(e){}$('bLast').textContent=t?'Último backup em arquivo: '+new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Nenhum backup em arquivo ainda.'}
 $('bSave').onclick=()=>{$('bPw').hidden=false;$('bP1').value='';$('bP2').value='';$('bP1').focus()};
 $('bPx').onclick=()=>{$('bPw').hidden=true};
 $('bGo').onclick=async()=>{
@@ -1433,7 +1444,15 @@ $('lkF').onsubmit=async e=>{e.preventDefault();
     unlocked(d);if(!mkr)save()}
   catch(err){FAIL++;$('lkP').value='';if(FAIL>=5){WAITU=Date.now()+30000*Math.pow(2,FAIL-5);$('lkMsg').textContent='PIN errado. Aguarde '+Math.round((WAITU-Date.now())/1000)+'s.'}else $('lkMsg').textContent='PIN errado ('+FAIL+' de 5)'}
   $('lkGo').disabled=false};
-const APPV='v58.1',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const lkRzReset=()=>{$('lkRz').hidden=true;$('lkF').hidden=false;$('lkRzIn').value='';$('lkRzMsg').textContent='';$('lkRzGo').classList.remove('ok')};
+$('lkForgot').onclick=()=>{let t=null;try{t=localStorage.getItem('libra.lastbk')}catch(e){}
+  $('lkRzBk').textContent=t&&!isNaN(Date.parse(t))?'Último backup em arquivo: '+new Date(t).toLocaleDateString('pt-BR'):'';$('lkRzBk').hidden=!$('lkRzBk').textContent;
+  $('lkF').hidden=true;$('lkRz').hidden=false;$('lkRzMsg').textContent='';setTimeout(()=>$('lkRzNo').focus(),0)};
+$('lkRzNo').onclick=lkRzReset;
+$('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
+$('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
+  try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
+const APPV='v58.2',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
