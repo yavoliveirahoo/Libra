@@ -73,6 +73,7 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 .msum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-4px 0 12px}.msum div{background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px}.msum small{display:block;color:var(--mute);font-size:12px}.msum b{font-size:15px;white-space:nowrap}
 #mTitle,#lmT{cursor:pointer}
 .lmb{max-width:560px;margin:18px 0 0}.lmb .mbar{margin-bottom:8px}.lmb .mbar h2{font-size:clamp(19px,4.5vw,24px)}
+.rec{color:var(--mute);font-weight:400}
 .csep{flex:none;width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
 .chips{position:relative;display:flex;flex-wrap:nowrap!important;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:none;color:var(--ink);border-radius:14px;padding:5px 11px;font:600 13px Figtree,sans-serif;cursor:pointer}.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -771,10 +772,12 @@ const effOf=i=>{const v=+i.val;return i.tipo==='a'?v:i.tipo==='t'?(i.inn?v:-v):(
 let REALNOW={rbc:0,eq:0};
 function realNow(days){const r={rbc:+S.banks.rbc.saldo||0,eq:+S.banks.eq.saldo||0};
   for(let k=S.start;k<=TODAY;k=addDays(k,1)){const x=days[k];if(!x)break;B.forEach(b=>x.it[b].forEach(i=>{if(isPaid(i))r[b]+=effOf(i)}))}return r}
+const isRec=i=>i.tipo!=='a'&&!i.card&&!!i.rec&&i.rec!=='1';
+const recIc=i=>isRec(i)?` <span class="rec" title="Repete ${RECL[i.rec]}${i.until?' até '+i.until.slice(8)+'/'+i.until.slice(5,7)+'/'+i.until.slice(0,4):''}" aria-label="recorrente">↻</span>`:'';
 function itemRow2(i,b){
   if(i.tipo==='a')return `<div class="it2"><span class="ck ok">✓</span><span class="ds">Ajuste de saldo</span><b>${i.val>=0?'+':'−'}${money(Math.abs(i.val))}</b></div>`;
   const paid=isPaid(i),fut=i.date>TODAY,od=!paid&&i.date<TODAY;
-  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from)):esc(i.desc)+(i.card?` <span class="tag">${i.due0?'cartão · paga antes · vencia '+dmc(i.due0):i.est?'cartão · parcial':'cartão'}</span>`:'')+(i.auto?' <span class="tag">auto</span>':'');
+  const lab=i.tipo==='t'?(i.out?'⇄ para '+nm(i.to):'⇄ do '+nm(i.from))+recIc(i):esc(i.desc)+recIc(i)+(i.card?` <span class="tag">${i.due0?'cartão · paga antes · vencia '+dmc(i.due0):i.est?'cartão · parcial':'cartão'}</span>`:'')+(i.auto?' <span class="tag">auto</span>':'');
   const sg=i.tipo==='r'||(i.tipo==='t'&&i.inn)?'+':'−';
   return `<div class="it2 sw${paid?' pd2':''}${od?' od2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><span class="ds">${lab}</span><b class="${sg==='+'?'pos':'neg2'}">${sg}${money(+i.val).replace('−','')}</b></div>`}
 function itemRow(i){
@@ -854,7 +857,7 @@ function occRow(i){const paid=isPaid(i),fut=i.date>TODAY,od=!paid&&i.date<TODAY,
   const tags=(i.card?` <span class="tag">${i.due0?'paga antes':i.est?'aberta · parcial':'fechada'}</span>`:'')+(od?' <span class="tag" style="color:var(--bad)">atrasado</span>':'');
   const sub=k==='t'?(RECL[i.rec]||'uma vez'):`${nm(i.bk)}${i.auto?' (auto)':''} · ${i.card?'cartão':RECL[i.rec]||'uma vez'}`;
   const sg=k==='r'?'+':k==='t'?'':'−',col=k==='r'?'var(--ok)':k==='t'?'var(--ink)':'var(--bad)';
-  return `<li class="mo${paid?' pd2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}" style="cursor:pointer"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><div><b style="font-weight:600">${lab}</b>${tags}<br><small>${sub}</small></div><b style="color:${col}">${sg}${money(+i.val).replace('−','')}</b></li>`}
+  return `<li class="mo${paid?' pd2':''}" data-id="${i.id}" data-o="${i.orig}" data-dt="${i.date}" style="cursor:pointer"><button class="ck${paid?' ok':''}${fut?' fut':''}" type="button" data-pay="1" aria-label="${paid?'Desmarcar pago':'Marcar como pago'}">${paid?'✓':''}</button><div><b style="font-weight:600">${lab}</b>${recIc(i)}${tags}<br><small>${sub}</small></div><b style="color:${col}">${sg}${money(+i.val).replace('−','')}</b></li>`}
 function renderList(){
   const mT=new Date(vy,vm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
   $('lmT').textContent=LV==='all'?'Todos os cadastros':mT;
@@ -1455,7 +1458,7 @@ $('lkRzNo').onclick=lkRzReset;
 $('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
 $('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
   try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
-const APPV='v58.4',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v58.5',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
