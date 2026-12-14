@@ -127,7 +127,7 @@ h3{margin:22px 0 6px;font-size:20px}
 .hb{border:0;background:none;color:var(--ink);width:44px;height:40px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
 .hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hb.on{background:var(--card);color:var(--rbc)}
-#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px}
+#lock{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:20px}
 .lk{display:grid;gap:12px;width:100%;max-width:320px;text-align:center}.lk input{text-align:center;font-size:22px;letter-spacing:.3em}
 .sec{display:grid;gap:10px;background:var(--card);border-radius:12px;padding:12px}
 .sw{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;transition:transform .18s ease,background-color .18s}
@@ -482,7 +482,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v57.2</p>
+    <p class="note">Versão do app: <span class="appv"></span></p>
   </div>
 </section>
 </main>
@@ -509,7 +509,7 @@ h3{margin:22px 0 6px;font-size:20px}
   <button class="btn" type="button" id="lkBio" hidden>👆 Usar digital</button>
   <p class="note" id="lkMsg" style="margin:0;min-height:1.2em"></p>
   <p class="note" style="margin:0">Esqueceu o PIN? Os dados só voltam por um backup em arquivo.</p>
-  <button class="btn" type="button" id="lkReset" style="font-size:12px">Apagar dados deste aparelho e começar de novo</button>
+  <p class="note appv" style="margin:6px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px"></p>
 </form></div>
 <div id="gEd" role="dialog" aria-modal="true" aria-labelledby="geT"><div class="box">
   <h3 id="geT">Editar meta</h3>
@@ -1433,8 +1433,7 @@ $('lkF').onsubmit=async e=>{e.preventDefault();
     unlocked(d);if(!mkr)save()}
   catch(err){FAIL++;$('lkP').value='';if(FAIL>=5){WAITU=Date.now()+30000*Math.pow(2,FAIL-5);$('lkMsg').textContent='PIN errado. Aguarde '+Math.round((WAITU-Date.now())/1000)+'s.'}else $('lkMsg').textContent='PIN errado ('+FAIL+' de 5)'}
   $('lkGo').disabled=false};
-$('lkReset').onclick=()=>{if($('lkReset').dataset.c!=='1'){$('lkReset').dataset.c='1';$('lkReset').textContent='Toque de novo para APAGAR tudo deste aparelho';return}
-  try{localStorage.removeItem(KEY)}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;$('lkReset').dataset.c='';$('lkReset').textContent='Apagar dados deste aparelho e começar de novo';save();resetForm();all();renderSec();showLast()};
+const APPV='v58.1',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
