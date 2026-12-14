@@ -470,7 +470,7 @@ h3{margin:22px 0 6px;font-size:20px}
       </div>
       <div id="bConf" hidden style="display:grid;gap:10px"></div>
     </div>
-    <p class="note">Versão do app: v54.4</p>
+    <p class="note">Versão do app: v56</p>
   </div>
 </section>
 </main>
@@ -529,6 +529,8 @@ h3{margin:22px 0 6px;font-size:20px}
   <label>Pagar com<select id="ceBank"></select></label>
   <div class="row"><label>Valor antes de a fatura fechar<select id="ceEst"><option value="avg">Média das últimas 3</option><option value="fixed">Valor fixo</option></select></label>
   <label>Valor estimado (CA$)<input id="ceEstV" type="number" step="0.01" min="0" inputmode="decimal"></label></div>
+  <div style="display:grid;gap:6px"><b style="font-size:14px">Parcela fixa mensal <small style="font-weight:400;color:var(--mute)">(plano de pagamento, parcelamento)</small></b>
+    <div id="cePl" style="display:grid;gap:8px"></div><button class="btn" id="cePlAdd" type="button">+ Adicionar parcela</button></div>
   <div class="row"><button class="btn pri" id="ceSave" type="button">Salvar</button><button class="btn" id="ceCancel" type="button">Cancelar</button></div>
   <button class="btn" id="ceDel" type="button" style="color:var(--bad);border-color:transparent">Remover cartão</button>
 </div></div>
@@ -612,7 +614,7 @@ function sanitize(o){
   if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
     if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
-      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.pp&&typeof c.pp==='object'?{pp:Object.fromEntries(Object.keys(c.pp).filter(k=>isD(k)&&num(c.pp[k])>0).slice(-50).map(k=>[k,Math.round(num(c.pp[k])*100)/100]))}:{}),...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.pp&&typeof c.pp==='object'?{pp:Object.fromEntries(Object.keys(c.pp).filter(k=>isD(k)&&num(c.pp[k])>0).slice(-50).map(k=>[k,Math.round(num(c.pp[k])*100)/100]))}:{}),...(Array.isArray(c.plans)?{plans:c.plans.slice(0,5).filter(p=>p&&num(p.v)>0&&num(p.v)<1e6&&/^\d{4}-\d{2}$/.test(p.from)&&/^\d{4}-\d{2}$/.test(p.to)&&p.to>=p.from).map(p=>({d:str(p.d||'Parcelamento',40),v:Math.round(num(p.v)*100)/100,from:p.from,to:p.to}))}:{}),...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
   if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
   if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40),...(isD(x.f)?{f:x.f}:{})}))}}
   if(o.txo&&typeof o.txo==='object'){out.txo={};Object.keys(o.txo).slice(-2000).forEach(k=>{const x=o.txo[k];if(!x||typeof x!=='object')return;const y={};if(isD(x.f))y.f=x.f;if(Number.isFinite(num(x.v)))y.v=Math.round(num(x.v)*100)/100;if(x.x===1)y.x=1;if(Object.keys(y).length)out.txo[str(k,80)]=y})}
@@ -1578,11 +1580,13 @@ function cycSum(c,close){if(close>=TODAY||typeof cardTx!=='function')return null
   const all=(S.ntl&&S.ntl.d)||[],first=all.reduce((m,t)=>t.d<m?t.d:m,'9999'),pc=closings(c,addDays(close,-45),addDays(close,-1)).filter(k=>k<close).pop();
   if(!pc||first>addDays(pc,-1))return null;const v=Math.round(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)*100)/100;return v>0?v:null}
 const refOf=(c,close)=>{const a=(c.amounts||{})[close];if(a!=null)return{v:a,src:'digitado'};return close===ntClose(c)?{v:c.nt.v,src:'Notion'}:null};
-function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);if(s!=null)return s;return close===ntClose(c)?c.nt.v:null}
-function cardEst(c,close){const b=baseEst(c,close),x=txEst(c,close,b);return x!=null?x:b}
+// parcela fixa (plano de pagamento) que entra em toda fatura dentro do período
+function planOf(c,close){const m=close.slice(0,7);return Math.round((c.plans||[]).filter(p=>p.from<=m&&m<=p.to).reduce((a,p)=>a+p.v,0)*100)/100}
+function amtOf(c,close){const a=(c.amounts||{})[close];if(a!=null)return a;const s=cycSum(c,close);const v=s!=null?s:close===ntClose(c)?c.nt.v:null;return v==null?null:Math.round((v+planOf(c,close))*100)/100}
+function cardEst(c,close){const b=baseEst(c,close),x=txEst(c,close,b);return r2c((x!=null?x:b)+planOf(c,close))}
 function baseEst(c,close){const am={...(c.amounts||{})};let k=close;for(let i=0;i<4;i++){k=prevClose(c,k);if(!k)break;if(k<TODAY&&am[k]==null){const v=amtOf(c,k);if(v!=null)am[k]=v}}
   const ks=Object.keys(am).filter(k=>k<close).sort().slice(-3);
-  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+am[k],0)/ks.length);return +c.estVal||0}
+  if(c.est==='avg'&&ks.length)return r2c(ks.reduce((a,k)=>a+am[k]-planOf(c,k),0)/ks.length);return +c.estVal||0}
 function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!itemPaid(i))){S.items=S.items.filter(i=>!i.card||itemPaid(i));return true}return false}
   let ch=false;const until=addDays(TODAY,400);
   S.cards.forEach(c=>{const want=new Set();
@@ -1601,7 +1605,7 @@ function cardNext(c){const it=S.items.filter(i=>i.card===c.id&&i.date>=TODAY).so
 const dmc=k=>k.slice(8)+'/'+k.slice(5,7);
 const RULE=c=>`Fecha dia ${c.close} · ${c.mode==='fixed'?'vence dia '+c.fixed+' do mês seguinte':c.mode==='min'?c.days+' dias depois ou dia '+c.fixed+' (o mais cedo)':'vence '+c.days+' dias depois'} · ${c.wk==='next'?'fim de semana/feriado passa para o dia útil seguinte':c.wk==='prev'?'fim de semana/feriado adianta':'mantém a data'} · paga do ${c.bank==='auto'?'Auto':nm(c.bank)}`;
 function pendHTML(list){return list.map((p,ix)=>`<div class="cpend"><b>🧾 A fatura do ${esc(p.c.name)} fechou em ${dmc(p.close)} · vence ${dmc(p.due)}</b>
-  ${(()=>{const v=cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close);return v?`<span class="note" style="margin:0">Qual o valor da fatura real? O Libra somou ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${(cardTx(p.c).length?cycRaw(p.c,p.close):amtOf(p.c,p.close))||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
+  ${(()=>{const v=cardTx(p.c).length?r2c(cycRaw(p.c,p.close)+planOf(p.c,p.close)):amtOf(p.c,p.close);return v?`<span class="note" style="margin:0">Qual o valor da fatura real? O Libra somou ${money(v)}.</span>`:''})()}<div class="row"><input type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$ valor da fatura real" data-pv="${ix}" value="${(cardTx(p.c).length?r2c(cycRaw(p.c,p.close)+planOf(p.c,p.close)):amtOf(p.c,p.close))||''}"><button class="btn pri" type="button" data-ps="${ix}">Salvar</button></div></div>`).join('')}
 const ntFresh=p=>false;
 const ntPend=p=>true?'':ntFresh(p)?`<span class="note" style="margin:0">✓ Valor do Notion (atualizado ${dmc(p.c.nt.d)}). Confira com a fatura e toque em Salvar.</span>`:`<span class="note" style="margin:0">Notion em ${dmc(p.c.nt.d)}: ${money(p.c.nt.v)}. Pode incluir compras depois do fechamento, use o valor da fatura.</span>`;
 // --- lançamentos dos cartões (Fred → Notion → /lancamentos)
@@ -1639,7 +1643,7 @@ function txRows(L){const by={};L.slice().sort((a,b)=>b.d.localeCompare(a.d)).for
     return `<div class="txd"><span>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${money(tot)}</span></div>`+g.map(t=>`<div class="txr${t.d>TODAY?' fut':''}"><span>${esc(t.s)}${t.d>TODAY?' <span class="tag">programada</span>':''}${isPay(t)?' <span class="tag">pagamento</span>':''}${t.k&&!isPay(t)?` <small>${esc(t.k)}</small>`:''}</span><b class="${t.v<0?'pos':''}">${t.v<0?'−'+money(-t.v):money(t.v)}</b></div>`).join('')}).join('')||'<p class="note">Nenhum lançamento neste período.</p>'}
 function confHTML(c,close){const rf=refOf(c,close),am=rf?rf.v:null;if(am==null)return'';const T=cardTx(c);if(!T.length)return'';
   const first=T.reduce((m,t)=>t.d<m?t.d:m,'9999'),st=addDays(prevClose(c,close),1);if(first>st||(S.ntl.since&&S.ntl.since>st))return'<span class="note" style="margin:0">Conferência: o Fred ainda não tem todos os lançamentos deste ciclo.</span>';
-  const s=r2c(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)),d=r2c(am-s);
+  const s=r2c(T.filter(t=>!isPay(t)&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)+planOf(c,close)),d=r2c(am-s);
   const pg=T.find(t=>isPay(t)&&t.d>close&&t.d<=addDays(close,45)&&Math.abs(-t.v-s)<1);if(pg)return`<span class="note" style="margin:0">✓ Conferência: os lançamentos somam ${money(s)}, igual ao pagamento de ${dmc(pg.d)}.${Math.abs(d)>=1?` (O valor do Notion, ${money(am)}, não é o desta fatura.)`:''}</span>`;
   return Math.abs(d)<1?`<span class="note" style="margin:0">✓ Conferência: os lançamentos somam ${money(s)}, igual ao valor ${rf.src==='Notion'?'do Notion':'digitado'}.</span>`:
     `<div class="cpend" style="padding:8px">${d>0?`⚠️ Os lançamentos somam ${money(s)}, <b>${money(d)}</b> a menos que o valor ${rf.src==='Notion'?'do Notion':'digitado'} (${money(am)}). Esqueceu algum? Peça ao Fred pra incluir.`:`⚠️ Os lançamentos somam ${money(s)}, ${money(-d)} a mais que o valor ${rf.src==='Notion'?'do Notion':'digitado'} (${money(am)}). Confira se o Fred repetiu algum.`}</div>`}
@@ -1665,7 +1669,7 @@ function renderCards(){PEND2=cardPending();PAY2=payPending();const cs=S.cards||[
   $('cardsBox').innerHTML=`<div class="chd"><b>Cartões de crédito</b><span style="display:flex;gap:6px">${S.notion?'<button class="btn" type="button" data-nr aria-label="Atualizar do Notion" title="Atualizar do Notion" style="min-height:36px;padding:2px 10px;font-size:17px">↻</button>':''}${cs.length?'<button class="btn" type="button" data-hi aria-label="Histórico de faturas" title="Histórico de faturas" style="min-height:36px;padding:2px 9px">🕘</button>':''}<button class="btn" type="button" data-rp="" style="min-height:36px;padding:2px 9px">Relatório</button><button class="btn" id="cNew" type="button" style="min-height:36px;padding:2px 10px">+ Novo</button></span></div>${payHTML(PAY2)}${pendHTML(PEND2)}`+
    (cs.length?cs.map(c=>{const{cur,nxt}=cardNext(c),st=cur?(cur.est?'<span class="ctag op">aberta · estimativa</span>':`<span class="ctag cl">fechada${(c.amounts||{})[cur.close]==null&&cur.close===ntClose(c)?' · Notion':''}</span>`):'';
      const mi=misOf(c);return `${mi?misHTML(c,mi):''}<div class="ccard" data-cid="${c.id}"><div class="ct"><b>${esc(c.name)}</b>${st}<button class="btn" data-ce="${c.id}" type="button" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button></div>
-      <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>
+      <div class="note" style="margin:0;font-size:12px">${RULE(c)}</div>${(c.plans||[]).filter(p=>p.to>=TODAY.slice(0,7)).map(p=>`<div class="note" style="margin:0;font-size:12px">➕ ${esc(p.d)}: ${money(p.v)} por fatura até ${p.to.slice(5)}/${p.to.slice(0,4)}</div>`).join('')}
       ${(()=>{const T=cardTx(c);if(!T.length)return'';const oc=openClose(c),cy=T.filter(t=>txCyc(c,t)===oc&&!isPay(t)),p=r2c(cy.filter(t=>t.d<=TODAY).reduce((a,t)=>a+t.v,0)),lim=c.nt&&c.nt.lim,pct=lim?Math.min(100,Math.round(p/lim*100)):0;
         return `<div class="cl2"><span>Aberta até agora · ${cy.filter(t=>t.d<=TODAY).length} compras · fecha ${dmc(oc)}</span><b>${money(p)}</b></div>${lim?`<div class="cbar"><i style="width:${pct}%"></i></div>`:''}<button class="btn" type="button" data-cd="${c.id}" style="min-height:32px;font-size:13px">Ver lançamentos ›</button>`})()}
       ${cur?`<div class="cl2"><span>Próxima fatura · vence <b>${dmc(cur.date)}</b>${cur.est?'':' · fechou '+dmc(cur.close)}</span><b>${money(cur.val)}</b></div>`:''}
@@ -1682,13 +1686,23 @@ function openCE(id){const c=id?S.cards.find(x=>x.id===id):null;CED=c?c.id:null;
   $('ceWk').value=c?c.wk:'next';bankSel($('ceBank'),'d');$('ceBank').value=c?c.bank:'auto';$('ceEst').value=c?c.est:'avg';$('ceEstV').value=c?(c.estVal||''):'';
   const rep=S.items.filter(i=>i.tipo==='d'&&i.rec&&i.rec!=='1'&&!i.card&&(!i.until||i.until>=TODAY));
   $('ceRepL').hidden=!!c;$('ceRep').innerHTML='<option value="">Não, é um cartão novo</option>'+rep.map(i=>`<option value="${i.id}">${esc(i.desc)} · ${money(+i.val)} · ${RECL[i.rec]}</option>`).join('');
+  CEPL=JSON.parse(JSON.stringify((c&&c.plans)||[]));plRender();
   $('ceDel').hidden=!c;$('cEd').classList.add('on');$('ceName').focus()}
+var CEPL=[];
+function plRender(){$('cePl').innerHTML=CEPL.map((p,i)=>`<div class="ccard" style="gap:6px;padding:8px"><div class="row"><label>Descrição<input data-pli="${i}" data-pf="d" maxlength="40" value="${esc(p.d||'')}"></label><label>Valor por fatura<input data-pli="${i}" data-pf="v" type="number" step="0.01" min="0" inputmode="decimal" value="${p.v||''}"></label></div>
+  <div class="row"><label>Primeira fatura<input data-pli="${i}" data-pf="from" type="month" value="${p.from||''}"></label><label>Última fatura<input data-pli="${i}" data-pf="to" type="month" value="${p.to||''}"></label></div>
+  <button class="btn" type="button" data-plr="${i}" style="color:var(--bad);border-color:transparent;min-height:30px">Remover parcela</button></div>`).join('')}
+$('cePl').addEventListener('input',e=>{const t=e.target;if(t.dataset.pli==null)return;const p=CEPL[+t.dataset.pli];p[t.dataset.pf]=t.dataset.pf==='v'?parseFloat(t.value)||0:t.value});
+$('cePl').addEventListener('click',e=>{const b=e.target.closest('[data-plr]');if(b){CEPL.splice(+b.dataset.plr,1);plRender()}});
+$('cePlAdd').onclick=()=>{if(CEPL.length>=5)return toast('No máximo 5 parcelas por cartão');CEPL.push({d:'Parcelamento',v:0,from:TODAY.slice(0,7),to:''});plRender()};
 $('ceRep').onchange=()=>{const i=S.items.find(z=>z.id===+$('ceRep').value);if(i){if(!$('ceName').value)$('ceName').value=i.desc;$('ceEstV').value=i.val;$('ceBank').value=i.bank||'auto'}};
 $('ceSave').onclick=()=>{const name=$('ceName').value.trim().slice(0,40),close=parseInt($('ceClose').value,10),days=parseInt($('ceDays').value,10),fixed=parseInt($('ceFix').value,10);
   if(!name)return toast('Dê um nome ao cartão');if(!(close>=1&&close<=31))return toast('Dia de fechamento entre 1 e 31');
   const mode=document.querySelector('[name=cem]:checked').value;if((mode!=='fixed')&&!(days>=1&&days<=60))return toast('Dias entre 1 e 60');if(mode!=='days'&&!(fixed>=1&&fixed<=31))return toast('Dia fixo entre 1 e 31');
   const estVal=parseFloat($('ceEstV').value)||0,snap=JSON.stringify(S);S.cards=S.cards||[];
-  const base={name,close,mode,days:days||21,fixed:fixed||9,wk:$('ceWk').value,bank:$('ceBank').value,est:$('ceEst').value,estVal:r2c(estVal)};
+  const okM=x=>/^\d{4}-\d{2}$/.test(x||''),plans=CEPL.filter(p=>p.v>0||p.from||p.to);
+  if(plans.some(p=>!(p.v>0)||!okM(p.from)||!okM(p.to)||p.to<p.from))return toast('Parcela: preencha valor, primeira e última fatura');
+  const base={name,close,mode,days:days||21,fixed:fixed||9,wk:$('ceWk').value,bank:$('ceBank').value,est:$('ceEst').value,estVal:r2c(estVal),plans:plans.map(p=>({d:String(p.d||'Parcelamento').slice(0,40),v:r2c(p.v),from:p.from,to:p.to}))};
   if(CED){Object.assign(S.cards.find(x=>x.id===CED),base)}
   else{const c={id:newId(),...base,amounts:{},after:null},rid=+$('ceRep').value;
     if(rid){const it=S.items.find(z=>z.id===rid);if(it){let u=addDays(TODAY,-1);(it.paid||[]).forEach(k=>{if(k>u)u=k});Object.keys(it.ov||{}).forEach(k=>{if((it.paid||[]).includes(k)&&it.ov[k].date&&it.ov[k].date>u)u=it.ov[k].date});
@@ -1765,7 +1779,8 @@ function rptData(ids,kind,m){return (S.cards||[]).filter(c=>ids.includes(c.id)).
   const it=S.items.find(i=>i.card===c.id&&i.close===close),sum=f=>r2c(L.filter(f).reduce((a,t)=>a+t.v,0));
   const comp=sum(t=>!isPay(t)&&t.v>0&&t.d<=TODAY),prog=sum(t=>!isPay(t)&&t.d>TODAY),est=sum(t=>!isPay(t)&&t.v<0),pag=sum(t=>isPay(t));
   const cm={};L.filter(t=>!isPay(t)).forEach(t=>{const k=t.k||'Sem categoria';cm[k]=r2c((cm[k]||0)+t.v)});const cats=Object.entries(cm).filter(e=>Math.abs(e[1])>=0.005).sort((a,b)=>b[1]-a[1]);
-  return{c,close,st,cats,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,ref:kind==='f'&&!cardTx(c).some(t=>isPay(t)&&t.d>close&&t.d<=addDays(close,45)&&Math.abs(-t.v-r2c(comp+est))<1)?refOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}}).filter(Boolean)}
+  const plan=planOf(c,close);
+  return{c,close,st,cats,plan,due:it?it.date:dueFor(c,close),L,comp,prog,est,pag,tot:r2c(comp+est),am:kind==='f'?amtOf(c,close):null,ref:kind==='f'&&!cardTx(c).some(t=>isPay(t)&&t.d>close&&t.d<=addDays(close,45)&&Math.abs(-t.v-r2c(comp+est))<1)?refOf(c,close):null,paid:it&&itemPaid(it)?it.val:null,proj:kind==='a'?txEst(c,close,baseEst(c,close)):null}}).filter(Boolean)}
 const tipoT=t=>isPay(t)?'Pagamento':t.d>TODAY?'Programada':t.v<0?'Estorno':'Compra';
 // ---------- PDF
 function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,y=0;const now=new Date(),gen=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1788,9 +1803,9 @@ function rptPDF(D,kind){const W=612,H=792,ML=40,MR=40,MB=56,pages=[];let p=null,
       T(X.dt,y,dmc(t.d),9.5,false,col);T(X.ds,y,fit(t.s+suf,9.5,false,X.ct-X.ds-8),9.5,false,col);T(X.ct,y,fit(t.k||'',8.5,false,X.vr-X.ct-70),8.5,false,'0.4 0.4 0.4');
       TR(X.vr,y,mny(t.v),9.5,!g,t.v<0&&!isPay(t)?'0.05 0.45 0.2':col);y-=19;L(ML,y+13,W-MR,y+13,0.3,0.85)});
     // resumo: fica inteiro na mesma página
-    const rows=[['Compras',d.comp],['Estornos',d.est],['Total do ciclo',d.tot,1]];if(d.prog)rows.push(['Programadas até o fechamento',d.prog]);if(d.pag)rows.push(['Pagamentos (só informativo)',d.pag]);
+    const rows=[['Compras',d.comp],['Estornos',d.est],['Total do ciclo',d.tot,1]];if(d.plan)rows.push(['Parcela fixa (plano)',d.plan],['Total da fatura',r2c(d.tot+d.plan),1]);if(d.prog)rows.push(['Programadas até o fechamento',d.prog]);if(d.pag)rows.push(['Pagamentos (só informativo)',d.pag]);
     if(kind==='a'&&d.proj!=null)rows.push(['Projeção da fatura',Math.max(0,d.proj),1]);
-    if(kind==='f'&&d.am!=null){rows.push(['Valor da fatura',d.am,1]);if(d.ref&&Math.abs(d.ref.v-d.tot)>=1){rows.push([d.ref.src==='Notion'?'Valor no Notion':'Valor digitado',d.ref.v]);rows.push(['Diferença para os lançamentos',r2c(d.ref.v-d.tot)])}}
+    if(kind==='f'&&d.am!=null){rows.push(['Valor da fatura',d.am,1]);if(d.ref&&Math.abs(d.ref.v-d.tot-d.plan)>=1){rows.push([d.ref.src==='Notion'?'Valor no Notion':'Valor digitado',d.ref.v]);rows.push(['Diferença para os lançamentos',r2c(d.ref.v-d.tot-d.plan)])}}
     if(d.paid!=null)rows.push(['Pago',d.paid]);
     const need=rows.length*15+70;if(y-need<MB){newPage();T(ML,y,d.c.name+' (resumo)',12.5,true);y-=22}
     y-=6;L(ML+290,y+10,W-MR,y+10,0.8,0.25);rows.forEach(([l,v,b])=>{T(ML+296,y,l,9.5,!!b);TR(X.vr,y,mny(v),9.5,!!b);y-=15});
@@ -1830,7 +1845,7 @@ function rptXLSX(D,kind){const col=i=>String.fromCharCode(65+i),sheets=[],names=
     d.L.forEach(t=>row({ht:20,c:[[0,'☐',6],[1,xser(t.d),4],[2,t.s,t.d>TODAY||isPay(t)?7:3],[3,t.k||'',7],[4,tipoT(t),7],[5,t.v,5]]}));const h1=Math.max(h0,r);
     row({c:[]});
     const fr=(l,f,b)=>{r++;rows.push(`<row r="${r}"><c r="E${r}" s="${b?8:3}" t="inlineStr"><is><t>${xesc(l)}</t></is></c><c r="F${r}" s="${b?9:5}"><f>${xesc(f)}</f></c></row>`)};
-    fr('Compras',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Compra")`);fr('Estornos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Estorno")`);fr('Total do ciclo',`F${r-1}+F${r}`,1);
+    fr('Compras',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Compra")`);fr('Estornos',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Estorno")`);fr('Total do ciclo',`F${r-1}+F${r}`,1);if(d.plan){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>Parcela fixa (plano)</t></is></c><c r="F${r}" s="5"><v>${d.plan}</v></c></row>`);fr('Total da fatura',`F${r-1}+F${r}`,1)}
     if(d.prog)fr('Programadas',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Programada")`);if(d.pag)fr('Pagamentos (informativo)',`SUMIFS(F${h0}:F${h1},E${h0}:E${h1},"Pagamento")`);
     if(kind==='f'&&d.am!=null){const tr=r-(d.prog?1:0)-(d.pag?1:0);r++;rows.push(`<row r="${r}"><c r="E${r}" s="8" t="inlineStr"><is><t>Valor da fatura</t></is></c><c r="F${r}" s="9"><v>${d.am}</v></c></row>`);if(d.ref&&Math.abs(d.ref.v-d.tot)>=1){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>${d.ref.src==='Notion'?'Valor no Notion':'Valor digitado'}</t></is></c><c r="F${r}" s="5"><v>${d.ref.v}</v></c></row>`);fr('Diferença',`F${r}-F${tr}`)}}
     if(d.paid!=null){r++;rows.push(`<row r="${r}"><c r="E${r}" s="3" t="inlineStr"><is><t>Pago</t></is></c><c r="F${r}" s="5"><v>${d.paid}</v></c></row>`)}
@@ -1897,10 +1912,10 @@ function histHTML(){const cs=S.cards||[],c=cs.find(x=>x.id===HIST.cid)||cs[0];if
   return head+`<div class="ccard" style="gap:4px"><div class="cl2" style="border:0;padding:0"><span>Ciclo ${dmc(addDays(pc,1))} a ${dmc(k)} · ${due<TODAY?'venceu':'vence'} ${dmc(due)}</span><b>${am!=null?money(am):'—'}</b></div>
     <div class="cl2 note" style="border:0;padding:0;margin:0"><span>${paid?`✓ Paga em ${dmc(it.date)}${it.bank&&it.bank!=='auto'?' pelo '+nm(it.bank):''}`:pays.length?`Pagamento visto no Notion em ${dmc(pays[0].d)}: ${money(-pays[0].v)}`:'Sem pagamento registrado'}</span><span>${buys.length} compras</span></div></div>
   <div class="ccard" style="gap:2px">${L.length?txRows(L):'<p class="note">O Notion não tem lançamentos deste ciclo.</p>'}
-    ${L.length?`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px"><div class="txr"><span>Compras</span><b>${money(raw)}</b></div>${L.some(isPay)?`<div class="txr note" style="margin:0"><span>Pagamentos (informativo)</span><span>−${money(-L.filter(isPay).reduce((a,t)=>a+t.v,0))}</span></div>`:''}<div class="txr"><span><b>Total da fatura</b></span><b>${am!=null?money(am):money(raw)}</b></div></div>`:''}</div>`}
+    ${L.length?`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px"><div class="txr"><span>Compras</span><b>${money(raw)}</b></div>${L.some(isPay)?`<div class="txr note" style="margin:0"><span>Pagamentos (informativo)</span><span>−${money(-L.filter(isPay).reduce((a,t)=>a+t.v,0))}</span></div>`:''}${planOf(c,k)?`<div class="txr"><span>Parcela fixa (plano)</span><b>${money(planOf(c,k))}</b></div>`:''}<div class="txr"><span><b>Total da fatura</b></span><b>${am!=null?money(am):money(r2c(raw+planOf(c,k)))}</b></div></div>`:''}</div>`}
 // --- quando a fatura real não bate com o Libra
 function misOf(c){if(!cardTx(c).length)return null;const oc=openClose(c);let k=prevClose(c,oc);
-  for(let i=0;i<2&&k;i++,k=prevClose(c,k)){const r=(c.amounts||{})[k];if(r==null||(c.ign||{})[k])continue;const raw=cycRaw(c,k);if(Math.abs(r-raw)>=0.01)return{close:k,real:r,raw,dif:r2c(r-raw)}}return null}
+  for(let i=0;i<2&&k;i++,k=prevClose(c,k)){const r=(c.amounts||{})[k];if(r==null||(c.ign||{})[k])continue;const raw=r2c(cycRaw(c,k)+planOf(c,k));if(Math.abs(r-raw)>=0.01)return{close:k,real:r,raw,dif:r2c(r-raw)}}return null}
 function misHTML(c,m){return `<div class="cpend" style="padding:10px"><b>⚠️ A fatura de ${mesAno(m.close).toLowerCase()} do ${esc(c.name)} não fechou</b>
   <div class="cmet"><div><small>Real</small><b>${money(m.real)}</b></div><div><small>Libra</small><b>${money(m.raw)}</b></div></div>
   <span class="note" style="margin:0">Diferença ${m.dif<0?'−':''}${money(Math.abs(m.dif))} · o valor real já vale no calendário</span>
