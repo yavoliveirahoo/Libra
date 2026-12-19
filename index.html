@@ -787,10 +787,69 @@ function simulate(end){
     sugs.push({date:K[t],b,o,need:needNow,amt,ok:amt>=needNow,bal:vb[b][t],k:K[t]+'|'+b});
     if(amt>0)for(let s=t;s<N;s++){vb[b][s]+=amt;vb[o][s]-=amt}
     if(amt<needNow)short[b]=true;});
+  sugs.forEach(a=>{const t=K.indexOf(a.date),lo=lowest(bal[a.b],t,t+W);a.miss=Math.max(0,Math.round((Math.max(a.need,mins[a.b]-lo)-a.amt)*100)/100)});
   const days={};K.forEach((k,t)=>{days[k]={rbc:bal.rbc[t],eq:bal.eq[t],it:it[t]}});
   return{days,alerts:sugs};
 }
 function nm(b){return esc(S.banks[b].name||b.toUpperCase())}
+// ===== v59.1 Plano: 1) pagar/dividir cartões entre os bancos  2) transferir  3) aporte só se os dois bancos SOMADOS não derem conta
+// X = quanto o RBC assume no lugar do EQ (cartões pagos por ele + transferências para o EQ). Em cada dia X precisa caber
+// entre L (o que o EQ não aguenta) e U (a folga do RBC). Se a faixa fecha, é preciso transferir; se L>U, falta dinheiro no total.
+function rescue(days,H){
+  const E=0.005,r2=v=>Math.round(v*100)/100,mn={rbc:+S.banks.rbc.min||0,eq:+S.banks.eq.min||0},K=[];
+  const from=TODAY<S.start?S.start:TODAY;for(let n=0,k=from;n<=H;n++,k=addDays(k,1))if(days[k])K.push(k);
+  const N=K.length,bal={rbc:K.map(k=>days[k].rbc),eq:K.map(k=>days[k].eq)},cards=[],autos=[],out={ok:1,K,moves:[],trs:[],aps:[],cards,autos};
+  if(!N||!B.some(b=>bal[b].some(v=>v<mn[b]-E)))return out;
+  out.ok=0;K.forEach((k,t)=>B.forEach(b=>days[k].it[b].forEach(i=>{if(i.card&&!isPaid(i)&&cards.length<7)cards.push({t,k,i,v:+i.val,cur:b});else if(i.auto&&!i.card&&!isPaid(i))autos.push({i,b})})));
+  const base={rbc:bal.rbc.slice(),eq:bal.eq.slice()};cards.forEach(c=>{for(let j=c.t;j<N;j++)base[c.cur][j]+=c.v});
+  const minSum=mn.rbc+mn.eq;let D=0,t0=-1,tm=0;for(let t=0;t<N;t++){const f=minSum-bal.rbc[t]-bal.eq[t];if(f>E&&t0<0)t0=t;if(f>D){D=f;tm=t}}
+  D=t0<0?0:r2(D+0.004);out.D=D;out.worst={k:K[tm],v:r2(bal.rbc[tm]+bal.eq[tm])};out.minSum=minSum;
+  const steps=[];{let c=0;for(let t=0;t<N;t++){while(c<cards.length&&cards[c].t===t)steps.push({c:c++});steps.push({t})}}
+  const rng=(c,o)=>{const a=cards[c].cur==='rbc'?cards[c].v:0;return o===0?[a,a]:o===1?[cards[c].v-a,cards[c].v-a]:[0,cards[c].v]};
+  const run=(ap,opt,full)=>{let lo=0,hi=0,paid=0,tr=0;const h=[];
+    for(const s of steps){if(s.c!=null){const g=rng(s.c,opt[s.c]);if(full)h.push({lo,hi});lo+=g[0];hi+=g[1];paid+=cards[s.c].v;continue}
+      const x=ap.t<=s.t?ap.v:0,U=base.rbc[s.t]+(ap.b==='rbc'?x:0)-mn.rbc,L=paid-(base.eq[s.t]+(ap.b==='eq'?x:0)-mn.eq);if(L>U+E)return null;
+      const a=Math.max(lo,L),b=Math.min(hi,U),brk=a>b+E,d=brk?(L>hi?1:-1):0;if(full)h.push({lo,hi,brk,d});
+      if(brk){tr++;lo=Math.min(L,U);hi=U}else{lo=Math.min(a,b);hi=b}}
+    return full?{h,lo,hi}:tr};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let best=null;const n=cards.length,tot=Math.pow(3,n),aps=D>0?B.map(b=>({b,v:D,t:t0})):[{b:'rbc',v:0,t:0}];
+  for(const ap of aps)for(let q=0;q<tot;q++){const opt=[];let z=q,cost=0;for(let c=0;c<n;c++){const o=z%3;z=(z-o)/3;opt.push(o);cost+=o===1?1:o===2?10:0}
+    if(best&&cost>=best.cost)continue;const tr=run(ap,opt);if(tr==null)continue;cost+=tr*100;if(!best||cost<best.cost)best={cost,ap,opt}}
+  // se cada banco precisar do seu pedaço e a soma for a mesma, dois depósitos sem mexer em mais nada é mais simples
+  if(D>0){const sp=B.map(b=>{let v=0,a=-1,w=0,f=0;bal[b].forEach((x,t)=>{const m=mn[b]-x;if(m>E&&a<0){a=t;f=m}if(m>v){v=m;w=t}});return{b,v:r2(v),k:a<0?null:K[a],first:r2(f),wk:K[w]}}).filter(x=>x.k);
+    if(sp.reduce((a,x)=>a+x.v,0)<=D+0.02&&(!best||best.cost>5)){out.aps=sp;return out}}
+  if(!best)return out;
+  const{ap,opt}=best,F=run(ap,opt,true);
+  let dir=0;F.h.forEach(h=>{if(h.brk)dir=h.d});const want=cards.reduce((a,c)=>a+(c.cur==='rbc'?c.v:0),0);
+  let x=dir>0?F.lo:dir<0?F.hi:clamp(want,F.lo,F.hi);
+  for(let j=steps.length-1;j>=0;j--){const s=steps[j],h=F.h[j];
+    if(s.c!=null){const c=cards[s.c],g=rng(s.c,opt[s.c]),inc=clamp(c.cur==='rbc'?c.v:0,Math.max(g[0],x-h.hi),Math.min(g[1],x-h.lo));c.rbc=r2(inc);x-=inc}
+    else if(h.brk){const p=clamp(x,h.lo,h.hi),v=r2(Math.abs(x-p));if(v>0)out.trs.unshift({k:K[s.t],from:x>p?'rbc':'eq',to:x>p?'eq':'rbc',v});x=p}}
+  cards.forEach(c=>{const eq=r2(c.v-c.rbc),o=c.cur==='rbc'?'eq':'rbc',oth=o==='rbc'?c.rbc:eq;if(oth<=0.01)return;c.oth=oth;c.all=c.v-oth<=0.01;out.moves.push({c,o,v:c.all?c.v:oth,all:c.all})});
+  if(D>0)out.aps=[{b:ap.b,v:D,k:K[t0],first:D,wk:K[tm]}];
+  return out}
+var RESC={};
+function rescHTML(p,key,H,canApply){RESC[key]={p,H};const dm=k=>k.slice(8)+'/'+k.slice(5,7);
+  if(p.ok)return `<div class="pl ok"><span class="pt">✅ Tudo acima do mínimo nos próximos ${H} dias${canApply?'':'. A simulação cabe!'}</span></div>`;
+  const row=(k,h,c)=>`<div class="pl${c?' '+c:''}"><span class="pd8">${dm(k)}</span><span class="pt">${h}</span></div>`,n=p.moves.length+p.trs.length;
+  const L=p.moves.map(m=>({k:m.c.k,h:m.all?`💳 Pagar <b>${esc(m.c.i.desc)}</b> (${money(m.v)}) pelo ${nm(m.o)}`:`💳 Dividir <b>${esc(m.c.i.desc)}</b>: ${money(m.v)} pelo ${nm(m.o)} + ${money(r2c(m.c.v-m.v))} pelo ${nm(m.c.cur)}`}))
+    .concat(p.trs.map(t=>({k:t.k,h:`⇄ Transferir <b>${money(t.v)}</b> do ${nm(t.from)} para o ${nm(t.to)}`}))).sort((a,b)=>a.k.localeCompare(b.k));
+  return `<p class="note" style="margin:0 0 6px">${p.aps.length?`Mover dinheiro entre os bancos não basta: somados, eles chegam a <b>${money(p.worst.v)}</b> em ${dm(p.worst.k)}, e os mínimos somam ${money(p.minSum)}.`:'Sugestão para resolver <b>sem aporte</b>:'}</p>`+
+    L.map(x=>row(x.k,x.h)).join('')+
+    p.aps.map(a=>row(a.k,`🚫 Último caso: aporte de <b>${money(a.v)}</b> no ${nm(a.b)}${a.v-a.first>0.005?`<br><small class="note">pelo menos ${money(a.first)} até ${dm(a.k)} e o total até ${dm(a.wk)}</small>`:''}`,'bad')).join('')+
+    (p.aps.length?`<p class="note" style="margin:0 0 6px">${p.aps.length>1?`Total ${money(r2c(p.aps.reduce((a,x)=>a+x.v,0)))}. `:''}Para baixar esse valor, veja o que dá para adiar em Previsão › Planos › Cortes permitidos.</p>`:'')+
+    (n&&canApply?`<button class="btn pri" type="button" data-resc="${key}" style="width:100%">Aplicar sugestão${p.aps.length?' (menos o aporte)':''}</button>`:'')}
+function applyResc(key){const q=RESC[key];if(!q)return;const{p,H}=q;if(!p.moves.length&&!p.trs.length)return;
+  // fixa o banco de todas as faturas do período, para o Automático não mudar outra fatura por causa desta
+  p.cards.forEach(c=>{const it=S.items.find(z=>z.id===c.i.id),cd=it&&(S.cards||[]).find(z=>z.id===it.card);if(!it)return;const o=otherB(c.cur);
+    if(c.oth&&!c.all&&cd){S.items.push({id:newId(),tipo:'d',desc:`${cd.name} · pagamento`,val:c.oth,date:c.k,bank:o,rec:'1'});cd.pp={...(cd.pp||{}),[it.close]:r2c(((cd.pp||{})[it.close]||0)+c.oth)}}
+    setCardBank(it,c.all?o:c.cur,false);if(c.oth&&!c.all)Object.values(it.ov||{}).forEach(v=>{if(v.val!=null)v.val=r2c(v.val-c.oth)})});
+  p.trs.forEach(t=>S.items.push({id:newId(),tipo:'t',from:t.from,to:t.to,val:t.v,date:t.k,rec:'1',st:'sched',desc:'Transferência'}));
+  const left=()=>{const r=rescue(simulate(addDays(TODAY,H)).days,H);return !r.ok&&(r.moves.length||r.trs.length||!p.aps.length)};
+  if(left())p.autos.forEach(({i,b})=>{const it=S.items.find(z=>z.id===i.id);if(it){it.ov=it.ov||{};it.ov[i.orig]={...(it.ov[i.orig]||{}),bank:b}}});
+  save();all();toast('Sugestão aplicada'+(p.aps.length?': ainda falta o aporte':''),null,'Sugestão do Plano aplicada')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-resc]');if(b)applyResc(b.dataset.resc)});
 
 function renderCal(){
   const end=ymd(vy,vm,dim(vy,vm)),start=ymd(vy,vm,1);
@@ -805,15 +864,16 @@ function renderCal(){
     `<div><small>${b?nm(b)+' fim do mês':'Total fim do mês'}</small><b class="${v<0?'bal neg':''}">${money(v)}</b></div>`).join(''):
     `<div style="grid-column:1/-1"><small>Este mês é anterior à data dos saldos iniciais (${esc(S.start)}).</small></div>`;
   const dis=S.dismiss||[];
-  ALERTS=alerts.filter(a=>a.date>=start&&a.date<=end&&!dis.includes(a.k));
+  // dentro dos próximos W dias quem orienta é o Plano; aqui ficam só os avisos de meses mais adiante
+  ALERTS=alerts.filter(a=>a.date>=start&&a.date<=end&&a.date>addDays(TODAY,W)&&!dis.includes(a.k));
   const od=pendList(days,false);
   $('alerts').innerHTML=(od.length?`<li class="warn">${od.length} lançamento(s) de dias passados sem confirmação de pagamento (em amarelo). <div class="acts"><button class="btn pri" id="odGo" type="button">Revisar e atualizar saldo</button></div></li>`:'')+ALERTS.map((a,ix)=>{
     const dd=parse(a.date)[2],sd=a.date<TODAY?TODAY:a.date;
     return `<li class="${a.amt>0?'tip':''}">⚠ Dia ${dd}: ${nm(a.b)} ficaria em <b>${money(a.bal)}</b>, abaixo do mínimo de ${money(+S.banks[a.b].min||0)}. `+
-      (a.amt>0?`Transferir <b>${money(a.amt)}</b> do ${nm(a.o)} para o ${nm(a.b)} até o dia ${dd}?`+(a.ok?' Isso cobre os próximos '+W+' dias.':` É toda a folga do ${nm(a.o)}; ainda faltam ${money(a.need-a.amt)} no total.`)+
+      (a.amt>0?`Transferir <b>${money(a.amt)}</b> do ${nm(a.o)} para o ${nm(a.b)} até o dia ${dd}?`+(a.ok?' Isso cobre os próximos '+W+' dias.':` É toda a folga do ${nm(a.o)}; ainda faltam ${money(a.miss)} nos próximos ${W} dias.`)+
         `<div class="acts"><button class="btn pri" data-a="now" data-i="${ix}">Agora</button><button class="btn" data-a="sch" data-i="${ix}">Agendar</button><button class="btn" data-a="no" data-i="${ix}">Não</button></div>`+
         `<div class="sched" id="sc${ix}" hidden><input type="date" id="sd${ix}" value="${sd}" min="${TODAY}"><button class="btn pri" data-a="ok" data-i="${ix}">Confirmar</button></div>`
-       :`O ${nm(a.o)} também não tem folga: faltam ${money(a.need)} no total nos próximos ${W} dias.<div class="acts"><button class="btn" data-a="no" data-i="${ix}">Ok, ignorar</button></div>`)+`</li>`}).join('');
+       :`O ${nm(a.o)} também não tem folga: faltam ${money(a.miss)} no ${nm(a.b)} nos próximos ${W} dias.<div class="acts"><button class="btn" data-a="no" data-i="${ix}">Ok, ignorar</button></div>`)+`</li>`}).join('');
   let h='';const all=$('showAll').checked;
   for(let d=1;d<=dim(vy,vm);d++){
     const k=ymd(vy,vm,d),x=days[k];if(!x||k<S.start)continue;
@@ -874,10 +934,7 @@ function renderDesk(days,alerts,start,end){
   g+=`<div class="gc gt"><b>Total</b></div>`+B.map(b=>`<div class="gc gt">Entradas <b style="color:var(--ok)">${money(tot[b].e)}</b> · Saídas <b style="color:var(--bad)">${money(tot[b].o)}</b><br>Prévia fim do mês <b>${money(last[b])}</b></div>`).join('');
   $('dGrid').innerHTML=g;
   // painel lateral: plano, próximos 7 dias, meta
-  const dis=S.dismiss||[],pl=alerts.filter(a=>a.date>=TODAY&&!dis.includes(a.k)).slice(0,6);DPLAN=pl;
-  const plH=pl.length?pl.map((a,ix)=>(a.amt>0?`<div class="pl"><span class="pd8">${dm(a.date)}</span><span class="pt">⚠️ <b>${money(a.amt)}</b> ${nm(a.o)} ➡ ${nm(a.b)}</span><button class="btn" data-dpl="${ix}" type="button">Agendar</button></div>`:'')+
-      (!a.ok?`<div class="pl bad"><span class="pd8">${dm(a.date)}</span><span class="pt">🚫 Faltam <b>${money(Math.round((a.need-a.amt)*100)/100)}</b> no ${nm(a.b)}</span></div>`:'')).join('')
-    :`<div class="pl ok"><span class="pt">✅ Tudo acima do mínimo nos próximos ${W} dias</span></div>`;
+  const plH=rescHTML(rescue(days,W),'d',W,true);
   let up=[];for(let n=0;n<=7;n++){const k=addDays(TODAY,n),y=days[k];if(!y)continue;dayItems(y).forEach(i=>{if(i.tipo!=='a'&&!isPaid(i))up.push({...i,k})})}
   const G=S.goal,meta=+G.meta||0;let gH='<p class="note" style="margin:0">Sem meta definida. Defina na aba Previsão.</p>';
   if(meta){const ms=TODAY.slice(0,8)+'01';let done=0;Object.keys(days).forEach(k=>{if(k<ms||k>me||k<S.start)return;B.forEach(b=>days[k].it[b].forEach(i=>{if(isSav(i)&&isPaid(i))done+=+i.val}))});
@@ -895,12 +952,10 @@ function renderToday(days,alerts){
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   let up=[];for(let n=0;n<=7;n++){const k=addDays(TODAY,n),y=days[k];if(!y)continue;dayItems(y).forEach(i=>{if(i.tipo!=='a'&&!isPaid(i))up.push({...i,k})})}
   const more=up.length>6?up.length-6:0;up=up.slice(0,6);
-  const dis=S.dismiss||[],nx=alerts.find(a=>a.date>=TODAY&&!dis.includes(a.k));
-  const step=!nx?`✅ Tudo acima do mínimo nos próximos ${W} dias`:
-    (nx.amt>0?`⚠️ ${dm(nx.date)}: ${money(nx.amt)} ${nm(nx.o)} ➡ ${nm(nx.b)}`:'')+(!nx.ok?`${nx.amt>0?'<br>':''}🚫 ${dm(nx.date)}: adicionar receita, faltam ${money(Math.round((nx.need-nx.amt)*100)/100)} no ${nm(nx.b)}`:'');
+  const step=rescHTML(rescue(days,W),'t',W,true);
   $('today').innerHTML=`<div class="tbal">${B.map(b=>`<div class="${b==='rbc'?'r':'e'}"><div class="blg"><img src="${LOGO[b]}" alt="${nm(b)}"><small>real agora</small></div><b>${money(now[b])}</b><small class="eod">Prévia fim do mês: ${money(eom[b])}</small></div>`).join('')}</div>
     ${(PEND3=cardPending()).length+(PAY3=payPending()).length?`<div class="tbox" style="padding:0;background:none;display:grid;gap:8px">${payHTML(PAY3)}${pendHTML(PEND3)}</div>`:''}
-    <div class="tbox"><h4>Próximo passo</h4><div class="step">${step}</div></div>
+    <div class="tbox"><h4>Plano</h4><div>${step}</div></div>
     <div class="tbox"><h4>Próximos 7 dias</h4>${up.length?up.map(i=>`<div class="nx sw" data-id="${i.tipo==='a'?'':i.id}" data-o="${i.orig}"><span class="dt">${dm(i.k)}</span><i class="dot ${i.tipo==='t'?i.from:i.bk}"></i><span class="ds">${i.tipo==='t'?'⇄ '+nm(i.from)+' ➡ '+nm(i.to):esc(i.desc)}</span><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'':'−'}${money(+i.val).replace('−','')}</b></div>`).join('')+(more?`<p class="note" style="margin:4px 0 0">+${more} outro(s)</p>`:''):'<p class="note" style="margin:0">Nada vence nos próximos 7 dias.</p>'}</div>
     <button class="btn" id="goUpd" type="button">Atualizar saldo de hoje</button>`}
 
@@ -1328,12 +1383,8 @@ function renderPrev(){
   const dm=k=>k.slice(8)+'/'+k.slice(5,7);
   $('pSum').innerHTML=B.map(b=>{const c=lowOf(cur,b),o=lowOf(base,b);if(!c)return'';const mn=+S.banks[b].min||0;
     return `<div><small>${nm(b)}: menor saldo em ${PR} dias</small><b class="${c.v<0?'bal neg':c.v<mn?'bal low':''}">${money(c.v)}</b><small>dia ${dm(c.k)}${SIM.length&&Math.abs(o.v-c.v)>0.005?' · antes '+money(o.v):''}</small></div>`}).join('');
-  PLAN=(sim||b0).alerts.filter(a=>a.date<=addDays(from,PR));
-  const ln=[];PLAN.forEach((a,ix)=>{
-    if(a.amt>0)ln.push(`<li class="pl"><span class="pd8">${dm(a.date)}</span><span class="pt">⚠️ <b>${money(a.amt)}</b> ${nm(a.o)} ➡ ${nm(a.b)}</span>${SIM.length?'':`<button class="btn" data-pl="${ix}">Agendar</button>`}</li>`);
-    if(!a.ok)ln.push(`<li class="pl bad"><span class="pd8">${dm(a.date)}</span><span class="pt">🚫 Adicionar mais receita, saldo insuficiente! Faltam <b>${money(Math.round((a.need-a.amt)*100)/100)}</b> no ${nm(a.b)}</span></li>`)});
-  $('pAl').innerHTML=`<li class="plh">Plano para ficar acima do mínimo${SIM.length?' (com a simulação)':''}<small>Próximos ${PR} dias. Cada passo já conta com os anteriores.</small></li>`+
-    (ln.length?ln.join(''):`<li class="pl ok"><span class="pt">✅ Nenhum dia abaixo do mínimo${SIM.length?'. A simulação cabe!':'.'}</span></li>`);
+
+  $('pAl').innerHTML=`<li class="plh">Plano para ficar acima do mínimo${SIM.length?' (com a simulação)':''}<small>Próximos ${PR} dias. Primeiro cartões, depois transferência; aporte só em último caso.</small></li><li>${rescHTML(rescue((sim||b0).days,PR),'p',PR,!SIM.length)}</li>`;
   // lista simulada
   $('sList').innerHTML=SIM.map((i,ix)=>{if(i.cs){const c=i.cs,rest=r2c(c.tot-c.parts.reduce((a,p)=>a+p.val,0));return `<li><div><b>💳 ${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${c.parts.map(p=>money(p.val)+' em '+dmc(p.date)+' · '+nm(p.bank)).join(' + ')}${rest>0.005?' + '+money(rest)+' no vencimento '+dmc(c.due):''}</small></div><b style="color:var(--bad)">−${money(c.tot).replace('−','')}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}const[,m,d]=parse(i.date);return `<li><div><b>${esc(i.desc)}</b> <span class="tag">simulado</span><br><small>${pad(d)}/${pad(m)} · ${RECL[i.rec]} · ${i.tipo==='t'?nm(i.from)+' ➡ '+nm(i.to):i.bank==='auto'?'automático':nm(i.bank)}</small></div><b style="color:var(${i.tipo==='r'?'--ok':i.tipo==='t'?'--ink':'--bad'})">${i.tipo==='r'?'+':i.tipo==='t'?'⇄ ':'−'}${money(i.val)}</b><button class="x" data-sx="${ix}" aria-label="Remover">×</button></li>`}).join('');
   $('sActs').hidden=!SIM.length;
@@ -1717,7 +1768,7 @@ $('plBox').addEventListener('change',e=>{const cs=e.target.closest('[data-cs]'),
   if(cs){const id=+cs.dataset.cs;c.skip=c.skip.filter(x=>x!==id);if(cs.checked)c.skip.push(id)}
   if(cm){const id=+cm.dataset.cm,v=parseFloat(cm.value);if(v>0)c.min[id]=Math.round(v*100)/100;else delete c.min[id]}
   saveCortes(c);const op=document.querySelector('.plcut')?.open;renderPlanos();if(op)document.querySelector('.plcut').open=true});
-const APPV='v59.0',APPD='19/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v59.1',APPD='19/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
