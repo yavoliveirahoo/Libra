@@ -89,8 +89,8 @@ input,select,textarea{font:16px Figtree,sans-serif;padding:10px 12px;border:1px 
 h3{margin:22px 0 6px;font-size:20px}
 .bank{border-left:5px solid var(--rbc);padding-left:12px;display:grid;gap:10px}.bank.eq{border-color:var(--eq)}
 #cal .it{cursor:pointer;border-radius:6px}#cal .it:hover{background:var(--card)}
-#dlg,#upd,#gEd,#mv,#cEd,#rpt,#shr{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
-#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box,#shr .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+#dlg,#upd,#gEd,#mv,#cEd,#rpt,#shr,#hst{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on,#hst.on{display:flex}#dlg .box,#upd .box,#gEd .box,#mv .box,#cEd .box,#rpt .box,#shr .box,#hst .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
 #dActs .dm3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;flex:1 1 100%}#dActs .dm3 .btn{flex:none}
 #dActs .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}#dActs .dgb{color:var(--bad)}#dActs .dgb.on{background:var(--bad);color:#fff;border-color:var(--bad)}
 #dActs .dsub{flex:1 1 100%;display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px}#dActs .dsub[hidden]{display:none}#dActs .dsub.dsd{border-color:var(--bad)}
@@ -144,6 +144,9 @@ h3{margin:22px 0 6px;font-size:20px}
 .hb{border:0;background:none;color:var(--ink);width:44px;height:40px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
 .hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hb.on{background:var(--card);color:var(--rbc)}
+#hst{z-index:31}.hb.off{opacity:.35}@media(max-width:600px){#reB{display:none}}
+.hrw{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:14px Figtree,sans-serif;padding:8px 6px;min-height:44px;cursor:pointer}
+.hrw span{flex:1;overflow-wrap:anywhere}.hrw small{color:var(--mute);font-size:12px;white-space:nowrap}.hrw.sel{background:var(--card)}
 #lock .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px}
 #lock .rz{border:1px solid var(--bad);border-radius:14px;padding:18px}#lock #lkRzIn{letter-spacing:normal;text-align:left;font-size:16px;margin-top:6px}#lock .rzdel{background:none;color:var(--bad);border-color:var(--bad);opacity:.55}#lock .rzdel.ok{opacity:1}
 #lock{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:20px}
@@ -323,6 +326,9 @@ h3{margin:22px 0 6px;font-size:20px}
 <header>
   <div class="hd"><div class="brand"><i></i>Libra</div>
     <button class="hb" id="syB" type="button" aria-label="Sincronização" hidden><span id="syI" style="font-size:15px;white-space:nowrap">☁️</span></button>
+    <button class="hb off" id="unB" type="button" aria-label="Desfazer" title="Nada para desfazer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="hb off" id="reB" type="button" aria-label="Refazer" title="Nada para refazer"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="hb" id="hiB" type="button" aria-label="Histórico de alterações" title="Histórico de alterações"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
     <button class="hb" id="eyeB" type="button" aria-label="Ocultar valores"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="hb" id="lockB" type="button" aria-label="Bloquear agora" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button></div>
   <nav>
@@ -360,7 +366,7 @@ h3{margin:22px 0 6px;font-size:20px}
       <select id="nRec" aria-label="Repetir"><option value="1">Uma vez</option><option value="w">Toda semana</option><option value="q">A cada 2 semanas</option><option value="m">Todo mês</option></select>
       <button class="btn pri" type="submit">Lançar</button>
     </form>
-    <p class="khint">Atalhos: <span class="kbd">N</span> novo · <span class="kbd">←</span><span class="kbd">→</span> mês · <span class="kbd">H</span> hoje · arraste um lançamento para outro banco ou dia · duplo clique edita</p>
+    <p class="khint">Atalhos: <span class="kbd">N</span> novo · <span class="kbd">←</span><span class="kbd">→</span> mês · <span class="kbd">H</span> hoje · <span class="kbd">Ctrl+Z</span> desfaz · arraste um lançamento para outro banco ou dia · duplo clique edita</p>
     <div class="dmain"><div class="dgrid" id="dGrid"></div><aside class="dside" id="dSide"></aside></div>
   </div>
 </section>
@@ -566,6 +572,12 @@ h3{margin:22px 0 6px;font-size:20px}
   <div class="row"><button class="btn pri" id="mvOne" type="button">Só este</button><button class="btn" id="mvFwd" type="button">Este e os próximos</button></div>
   <button class="btn" id="mvNo" type="button">Cancelar</button>
 </div></div>
+<div id="hst" role="dialog" aria-modal="true" aria-labelledby="hsT"><div class="box">
+  <h3 id="hsT" style="margin:0">Últimas alterações</h3>
+  <p class="note" style="margin:0">Toque numa linha para voltar até antes dela. A lista zera ao fechar, recarregar ou bloquear o app.</p>
+  <div id="hsL"></div>
+  <button class="btn" id="hsX" type="button">Fechar</button>
+</div></div>
 <div id="cEd" role="dialog" aria-modal="true" aria-labelledby="ceT"><div class="box">
   <h3 id="ceT">Novo cartão</h3>
   <label id="ceRepL">Substitui um lançamento recorrente que você já tem?<select id="ceRep"></select></label>
@@ -664,7 +676,7 @@ function sanitize(o){
   if(Array.isArray(o.cards)){out.cards=o.cards.slice(0,20).map(c=>{if(!c||typeof c!=='object')return null;const id=num(c.id),cl=num(c.close),dy=num(c.days),fx=num(c.fixed),ev=num(c.estVal);
     if(!Number.isSafeInteger(id)||!(cl>=1&&cl<=31))return null;const am={};if(c.amounts&&typeof c.amounts==='object')Object.keys(c.amounts).slice(0,300).forEach(k=>{const v=num(c.amounts[k]);if(isD(k)&&v>0&&v<1e9)am[k]=Math.round(v*100)/100});
     return{id,name:str(c.name,40).trim()||'Cartão',close:Math.floor(cl),mode:['days','fixed','min'].includes(c.mode)?c.mode:'days',days:dy>=1&&dy<=60?Math.floor(dy):21,fixed:fx>=1&&fx<=31?Math.floor(fx):9,
-      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.pp&&typeof c.pp==='object'?{pp:Object.fromEntries(Object.keys(c.pp).filter(k=>isD(k)&&num(c.pp[k])>0).slice(-50).map(k=>[k,Math.round(num(c.pp[k])*100)/100]))}:{}),...(Array.isArray(c.plans)?{plans:c.plans.slice(0,5).filter(p=>p&&num(p.v)>0&&num(p.v)<1e6&&/^\d{4}-\d{2}$/.test(p.from)&&/^\d{4}-\d{2}$/.test(p.to)&&p.to>=p.from).map(p=>({d:str(p.d||'Parcelamento',40),v:Math.round(num(p.v)*100)/100,from:p.from,to:p.to}))}:{}),...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
+      wk:['next','prev','keep'].includes(c.wk)?c.wk:'next',bank:['auto','rbc','eq'].includes(c.bank)?c.bank:'auto',...(c.pp&&typeof c.pp==='object'?{pp:Object.fromEntries(Object.keys(c.pp).filter(k=>isD(k)&&num(c.pp[k])>0).slice(-50).map(k=>[k,Math.round(num(c.pp[k])*100)/100]))}:{}),...(Array.isArray(c.plans)?{plans:c.plans.slice(0,5).filter(p=>p&&num(p.v)>0&&num(p.v)<1e6&&/^\d{4}-\d{2}$/.test(p.from)&&/^\d{4}-\d{2}$/.test(p.to)&&p.to>=p.from).map(p=>({d:str(p.d||'Parcelamento',40),v:Math.round(num(p.v)*100)/100,from:p.from,to:p.to}))}:{}),...(c.bk&&typeof c.bk==='object'?{bk:Object.fromEntries(Object.keys(c.bk).filter(k=>isD(k)&&['auto','rbc','eq'].includes(c.bk[k])).slice(-50).map(k=>[k,c.bk[k]]))}:{}),...(c.ign&&typeof c.ign==='object'?{ign:Object.fromEntries(Object.keys(c.ign).filter(isD).slice(-50).map(k=>[k,1]))}:{}),est:c.est==='fixed'?'fixed':'avg',estVal:ev>=0?Math.round(ev*100)/100:0,after:isD(c.after)?c.after:null,amounts:am,...(c.nt&&num(c.nt.v)>=0&&num(c.nt.v)<1e9&&isD(c.nt.d)?{nt:{v:Math.round(num(c.nt.v)*100)/100,d:c.nt.d,...(num(c.nt.lim)>0?{lim:Math.round(num(c.nt.lim)*100)/100}:{})}}:{})}}).filter(Boolean)}
   if(o.notion&&typeof o.notion==='object'&&typeof o.notion.url==='string'&&/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(o.notion.url))out.notion={url:o.notion.url,...(typeof o.notion.t==='number'&&o.notion.t>0?{t:o.notion.t}:{}),...(typeof o.notion.err==='string'?{err:str(o.notion.err,120)}:{})};
   if(o.ntl&&typeof o.ntl==='object'&&Array.isArray(o.ntl.d)){out.ntl={t:num(o.ntl.t)>0?num(o.ntl.t):0,since:isD(o.ntl.since)?o.ntl.since:null,d:o.ntl.d.slice(0,800).filter(x=>x&&isD(x.d)&&Number.isFinite(num(x.v))&&Math.abs(num(x.v))<1e8).map(x=>({i:str(x.i,80),d:x.d,cn:str(x.cn,40),s:str(x.s,80),v:Math.round(num(x.v)*100)/100,k:str(x.k,40),...(isD(x.f)?{f:x.f}:{})}))}}
   if(o.txo&&typeof o.txo==='object'){out.txo={};Object.keys(o.txo).slice(-2000).forEach(k=>{const x=o.txo[k];if(!x||typeof x!=='object')return;const y={};if(isD(x.f))y.f=x.f;if(Number.isFinite(num(x.v)))y.v=Math.round(num(x.v)*100)/100;if(x.x===1)y.x=1;if(Object.keys(y).length)out.txo[str(k,80)]=y})}
@@ -689,7 +701,36 @@ try{RAW=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const blank=()=>({start:TODAY,banks:{rbc:{name:'RBC',saldo:0,min:0},eq:{name:'EQ',saldo:0,min:0}},items:[],dismiss:[],goal:{meta:0,dest:'TFSA',keys:'TFSA, Invest'}});
 if(RAW&&RAW.ct&&((RAW.lock===1&&RAW.salt)||(RAW.lock===2&&RAW.wraps&&RAW.wraps.pin))){LOCKED=true;S=blank()}
 else{try{S=sanitize(RAW)}catch(e){S=sample()}}
-const save=()=>{if(LOCKED)return;if(!SYAPPLY)markDirty();
+// ===== v59.0 Desfazer / refazer: cópias só na memória, nunca gravadas no aparelho
+// Ficam fora das cópias os dados automáticos (Notion, sincronização, data do backup)
+var HMAX=30,HPAST=[],HFUT=[],HBASE=null,HOPEN=null,AUTO=0,TENT=null;
+function hSnap(){const{sync,notion,ntl,lastBackup,...o}=S;if(o.cards)o.cards=o.cards.map(({nt,...c})=>c);return JSON.stringify(o)}
+function hRec(){const s=hSnap();if(HBASE===null||SYAPPLY||AUTO||HOPEN||s===HBASE){HBASE=s;return}
+  const e={t:'Alteração',h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),s:HBASE};
+  HPAST.push(e);if(HPAST.length>HMAX)HPAST.shift();HFUT=[];HBASE=s;HOPEN=e;queueMicrotask(()=>{HOPEN=null});hBtns()}
+function hReset(){HPAST=[];HFUT=[];HOPEN=null;TENT=null;HBASE=LOCKED?null:hSnap();$('hst').classList.remove('on');hBtns()}
+function quiet(f){AUTO++;try{return f()}finally{AUTO--}}
+function hApply(e,other){const cur=S,n=JSON.parse(e.s),nt={};(cur.cards||[]).forEach(c=>{if(c.nt)nt[c.id]=c.nt});
+  ['sync','notion','ntl','lastBackup'].forEach(k=>{if(cur[k]!==undefined)n[k]=cur[k]});
+  // restaurar um backup troca também as conexões: desfazer devolve as que estavam
+  if(e.x){other.x={sync:cur.sync,notion:cur.notion,ntl:cur.ntl,nt};['notion','ntl'].forEach(k=>{if(e.x[k]!==undefined)n[k]=e.x[k];else delete n[k]});
+    if(!(cur.sync&&e.x.sync&&cur.sync.id===e.x.sync.id)){if(e.x.sync)n.sync=e.x.sync;else delete n.sync;SYK=null}}
+  const src=e.x?e.x.nt:nt;(n.cards||[]).forEach(c=>{if(src[c.id])c.nt=src[c.id]});S=n}
+function hGo(from,to,n,word){if(LOCKED)return;if(!from.length)return toast('Nada para '+(word==='Desfeito'?'desfazer':'refazer'));
+  let k=0,last=null;while(k<n&&from.length){const e=from.pop(),o={t:e.t,h:e.h,s:hSnap()};hApply(e,o);to.push(o);last=e;k++}
+  REC=null;if(editId)resetForm();quiet(()=>{save();all()});if($('sAju').classList.contains('on'))renderSy();hBtns();
+  toast(k>1?k+' alterações '+(word==='Desfeito'?'desfeitas':'refeitas'):word+': '+hLab(last.t))}
+function hUndo(n=1){hGo(HPAST,HFUT,n,'Desfeito')}
+function hRedo(n=1){hGo(HFUT,HPAST,n,'Refeito')}
+const hLab=t=>HIDE?t.replace(/\$[\d.,]+/g,'$••••'):t;
+function hBtns(){const a=HPAST[HPAST.length-1],b=HFUT[HFUT.length-1];
+  $('unB').classList.toggle('off',!a);$('unB').title=a?'Desfazer: '+hLab(a.t)+' (Ctrl+Z)':'Nada para desfazer';
+  $('reB').classList.toggle('off',!b);$('reB').title=b?'Refazer: '+hLab(b.t)+' (Ctrl+Y)':'Nada para refazer';
+  if($('hst').classList.contains('on'))hList()}
+function hList(){const r=HFUT[HFUT.length-1];
+  $('hsL').innerHTML=(r?`<button type="button" class="hrw" data-hr="1"><span>↷ Refazer: ${esc(hLab(r.t))}</span></button>`:'')+
+    (HPAST.length?HPAST.slice().reverse().map((e,j)=>`<button type="button" class="hrw" data-hu="${j+1}"><small>${e.h}</small><span>${esc(hLab(e.t))}</span><small>${j?'Desfazer estas '+(j+1):'Desfazer'}</small></button>`).join(''):'<p class="note" style="margin:6px 0">Nenhuma alteração desde que o app abriu.</p>')}
+const save=()=>{if(LOCKED)return;if(!SYAPPLY)markDirty();hRec();
   if(!CK){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
   const snap=JSON.parse(JSON.stringify(S)),key=CK,wr=JSON.parse(JSON.stringify(WR));
   WQ=WQ.then(async()=>{const box=await sealJ(snap,key);localStorage.setItem(KEY,JSON.stringify({lock:2,v:2,wraps:wr,...box}))}).catch(()=>toast('Erro ao salvar'))};
@@ -923,14 +964,28 @@ function syncTipo(){const t=document.querySelector('[name=tipo]:checked').value;
 
 function renderAju(){$('aStart').value=S.start;[['R','rbc'],['E','eq']].forEach(([k,b])=>{$('a'+k+'n').value=S.banks[b].name;$('a'+k+'s').value=S.banks[b].saldo;$('a'+k+'m').value=S.banks[b].min;$('l'+k).textContent=S.banks[b].name})}
 function all(){const run=(n,f)=>{try{f()}catch(e){showErr(n,e)}};
-  run('cartões',()=>{if(!LOCKED&&syncCards())save()});run('calendário',renderCal);run('hoje',()=>requestAnimationFrame(goHojeVis));run('lançamentos',renderList);run('ajustes',renderAju);
+  run('cartões',()=>{if(!LOCKED&&syncCards())quiet(save)});run('calendário',renderCal);run('hoje',()=>requestAnimationFrame(goHojeVis));run('lançamentos',renderList);run('ajustes',renderAju);
   if($('sPrev').classList.contains('on'))run('previsão',renderPrev);if($('sDes').classList.contains('cmode'))run('cartões',renderCards);if(typeof renderNt==='function')run('notion',renderNt)}
 function showErr(n,e){console.error(e);let b=document.getElementById('errBox');if(!b){b=document.createElement('div');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:80px;z-index:99;background:#7a1d1d;color:#fff;border-radius:10px;padding:10px 12px;font:13px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';b.onclick=()=>b.remove();document.body.appendChild(b)}
   b.textContent+=`Erro em ${n}: ${e&&e.message}\n${String(e&&e.stack||'').split('\n').slice(1,4).join('\n')}\n(toque para fechar e mande um print)\n`}
 
 let undo=null,tt;
-function toast(msg,u){$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
-$('tUndo').onclick=()=>{if(undo){undo();undo=null;save();all()}$('toast').style.display='none'};
+function toast(msg,u,lab){TENT=HOPEN;if(HOPEN){HOPEN.t=String(lab||msg).slice(0,120);hBtns()}$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u&&!TENT;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
+$('tUndo').onclick=()=>{$('toast').style.display='none';
+  if(TENT){const ix=HPAST.indexOf(TENT);TENT=null;undo=null;if(ix>=0)hUndo(HPAST.length-ix);return}
+  if(undo){const f=undo;undo=null;quiet(()=>{f();save();all()});hReset()}};
+$('unB').onclick=()=>hUndo();$('reB').onclick=()=>hRedo();
+$('hiB').onclick=()=>{if(LOCKED)return;$('toast').style.display='none';hList();$('hst').classList.add('on')};
+$('hsX').onclick=()=>$('hst').classList.remove('on');
+const hMark=n=>document.querySelectorAll('#hsL [data-hu]').forEach(x=>x.classList.toggle('sel',+x.dataset.hu<=n));
+$('hsL').onmouseover=e=>{const b=e.target.closest('[data-hu]');hMark(b?+b.dataset.hu:0)};$('hsL').onmouseleave=()=>hMark(0);
+$('hst').onclick=e=>{if(e.target.id==='hst')return $('hst').classList.remove('on');
+  const u=e.target.closest('[data-hu]'),r=e.target.closest('[data-hr]');if(!u&&!r)return;$('hst').classList.remove('on');if(u)hUndo(+u.dataset.hu);else hRedo()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')return $('hst').classList.remove('on');
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||LOCKED)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+  const t=e.target;if(t&&(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&!/^(checkbox|radio)$/.test(t.type)||t.isContentEditable))return; // dentro de um campo, o Ctrl+Z é do texto
+  if(document.querySelector('#dlg.on,#upd.on,#gEd.on,#mv.on,#cEd.on,#rpt.on,#shr.on,#hst.on'))return;
+  e.preventDefault();if(k==='y'||e.shiftKey)hRedo();else hUndo()});
 
 const tabs={tCal:'sCal',tPrev:'sPrev',tDes:'sDes',tAju:'sAju'};
 const showSec=id=>document.querySelectorAll('main>section').forEach(x=>x.classList.toggle('on',x.id===id));
@@ -959,7 +1014,7 @@ $('f').onsubmit=e=>{e.preventDefault();
   if(!it.desc||!(it.val>0)||!it.date)return;
   if(editId&&tp!=='t'){const o=S.items.find(i=>i.id===editId);if(o&&o.tipo==='t'){delete o.from;delete o.to;delete o.st}}
   if(editId)S.items=S.items.map(i=>i.id===editId?{...i,...it}:i);else S.items.push(it);
-  save();toast(editId?'Lançamento atualizado':'Lançamento adicionado');resetForm();all()};
+  save();toast(editId?'Lançamento atualizado':'Lançamento adicionado',null,it.desc+(editId?': editado':': adicionado'));resetForm();all()};
 $('fCancel').onclick=resetForm;
 $('list').onclick=e=>{const oc=e.target.closest('[data-id]');if(oc){if(e.target.closest('[data-pay]'))return togglePaid(+oc.dataset.id,oc.dataset.o,oc.dataset.dt);return openDlg(+oc.dataset.id,oc.dataset.o)}
   const x=e.target.closest('[data-x]'),ed=e.target.closest('[data-e]');
@@ -1095,14 +1150,29 @@ $('dGrid').addEventListener('drop',e=>{if(!DRG)return;const c=e.target.closest('
   const to={k:c.dataset.k,b:c.dataset.b},d=DRG;document.querySelectorAll('#dGrid .drop,#dGrid .drag').forEach(x=>x.classList.remove('drop','drag'));DRG=null;
   if(to.k===d.dt&&to.b===d.b)return;const i=S.items.find(z=>z.id===d.id);if(!i)return;
   if(i.tipo==='r'&&!B.includes(to.b))return;
-  MV={i,orig:d.orig,k:to.k,b:to.b,from:d};
+  // fatura de cartão: o dia vem da regra do cartão, só o banco pode mudar
+  if(i.card&&to.b===d.b)return toast('A data da fatura vem da regra do cartão. Para pagar antes, dê um duplo clique.');
+  MV={i,orig:d.orig,k:i.card?d.dt:to.k,b:to.b,from:d};
   const dm=k=>k.slice(8)+'/'+k.slice(5,7),what=[to.b!==d.b?`banco ${nm(d.b)} ➡ ${nm(to.b)}`:'',to.k!==d.dt?`dia ${dm(d.dt)} ➡ ${dm(to.k)}`:''].filter(Boolean).join(' · ');
+  $('mvOne').textContent=i.card?'Só esta fatura':'Só este';$('mvFwd').textContent=i.card?'Esta e as próximas':'Este e os próximos';
+  if(i.card){$('mvT').textContent='Mover fatura: '+i.desc;$('mvInfo').textContent=`Pagar com ${S.banks[to.b].name} em vez de ${S.banks[d.b].name}. O dia continua ${dm(d.dt)}. Vale só para esta fatura ou para as próximas também?`;$('mv').classList.add('on');return}
   if(!i.rec||i.rec==='1'){applyMove('one');return}
   $('mvT').textContent='Mover: '+i.desc;$('mvInfo').textContent=what+'. Vale só para esta ocorrência ou daqui em diante?';$('mv').classList.add('on')});
-function applyMove(how){if(!MV)return;const{i,orig,k,b}=MV,snap=JSON.stringify(S.items),ov=(i.ov||{})[orig]||{},val=+(ov.val??i.val);
+// banco de uma fatura: c.bk guarda a exceção por fechamento; c.bank é o padrão do cartão
+const bankOf=(c,close)=>(c.bk||{})[close]||c.bank;
+function setCardBank(i,b,fwd){const c=(S.cards||[]).find(x=>x.id===i.card);if(!c)return false;const bk={...(c.bk||{})},mine=S.items.filter(z=>z.card===c.id&&!itemPaid(z));
+  if(fwd){mine.forEach(z=>{if(z.close<i.close&&!bk[z.close])bk[z.close]=c.bank});Object.keys(bk).forEach(k=>{if(k>=i.close)delete bk[k]});c.bank=b}
+  else if(b===c.bank)delete bk[i.close];else bk[i.close]=b;
+  if(Object.keys(bk).length)c.bk=bk;else delete c.bk;
+  mine.forEach(z=>{if(z.id!==i.id&&!(fwd&&z.close>=i.close))return;Object.keys(z.ov||{}).forEach(k=>{delete z.ov[k].bank;if(!Object.keys(z.ov[k]).length)delete z.ov[k]});if(z.ov&&!Object.keys(z.ov).length)delete z.ov});
+  syncCards();return true}
+function applyMove(how){if(!MV)return;if(MV.i.card){const{i,b}=MV,fwd=how==='fwd';MV=null;$('mv').classList.remove('on');const it=S.items.find(z=>z.id===i.id);if(!it||!setCardBank(it,b,fwd))return;
+    save();all();return toast(`${it.desc}: ${fwd?'esta fatura e as próximas':'só esta fatura'} no ${S.banks[b].name}`)}
+  const fr=MV.from,dmv=x=>x.slice(8)+'/'+x.slice(5,7),lab=MV.i.desc+': '+[MV.b!==fr.b?S.banks[fr.b].name+' → '+S.banks[MV.b].name:'',MV.k!==fr.dt?dmv(fr.dt)+' → '+dmv(MV.k):''].filter(Boolean).join(' · ');
+  const{i,orig,k,b}=MV,snap=JSON.stringify(S.items),ov=(i.ov||{})[orig]||{},val=+(ov.val??i.val);
   if(!i.rec||i.rec==='1'){i.date=k;i.bank=b}
   else if(how==='one')editOne(i,orig,val,k,b);else editFwd(i,orig,val,k,b);
-  MV=null;$('mv').classList.remove('on');save();all();toast('Lançamento movido',()=>{S.items=JSON.parse(snap)})}
+  MV=null;$('mv').classList.remove('on');save();all();toast('Lançamento movido',()=>{S.items=JSON.parse(snap)},lab)}
 $('mvOne').onclick=()=>applyMove('one');$('mvFwd').onclick=()=>applyMove('fwd');
 $('mvNo').onclick=()=>{MV=null;$('mv').classList.remove('on')};$('mv').onclick=e=>{if(e.target.id==='mv'){MV=null;$('mv').classList.remove('on')}};
 // atalhos de teclado
@@ -1178,7 +1248,10 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();
   const val=Math.round(parseFloat($('dVal').value)*100)/100,date=$('dDate').value,bank=i.tipo==='t'?undefined:$('dBank').value;
   if((act==='one'||act==='fwd'||act==='save')&&(!(val>0)||!date))return toast('Confira valor e data');
   const snap=JSON.stringify(S.items),undoFn=()=>{S.items=JSON.parse(snap)};let msg='';
-  if(act==='save'&&i.card){const c=(S.cards||[]).find(x=>x.id===i.card);if(c){c.amounts={...(c.amounts||{}),[i.close]:val};syncCards();msg='Valor da fatura atualizado'+(date!==i.date?' (a data vem da regra do cartão)':'')}}
+  if(act==='save'&&i.card){const c=(S.cards||[]).find(x=>x.id===i.card);if(c){
+    const nb=bank!==(((i.ov||{})[orig]||{}).bank||i.bank),open=i.close>=TODAY,nv=!open||Math.abs(val-i.val)>0.004;if(nv)c.amounts={...(c.amounts||{}),[i.close]:val};
+    if(nb)setCardBank(i,bank,false);else syncCards();
+    msg=(nb?'Fatura no '+(bank==='auto'?'banco automático':S.banks[bank].name):'Valor da fatura atualizado')+(date!==orig?' (a data vem da regra do cartão)':'')}}
   else if(act==='early'){if(!(val>0))return toast('Digite o valor pago');if(bank!=='rbc'&&bank!=='eq')return toast('Escolha em Banco de onde saiu o pagamento');
     const pd=date&&date<=TODAY?date:TODAY,c=(S.cards||[]).find(x=>x.id===i.card);if(!c)return closeDlg();const csnap=JSON.stringify(S.cards);
     if(val>=i.val-0.005){Object.assign(i,{due0:i.date,date:pd,val,bank,paid:[pd]});delete i.ov;delete i.est;msg=`✓ Fatura do ${c.name} paga em ${dmc(pd)}`}
@@ -1194,7 +1267,7 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')return closeDlg();
   else if(act==='reset'){delete i.ov[orig];msg='Voltou ao valor padrão'}
   else if(act==='one'){editOne(i,orig,val,date,bank);msg='Alterado só nesta data'}
   else if(act==='fwd'){editFwd(i,orig,val,date,bank);msg='Alterado daqui em diante'}
-  save();closeDlg();all();toast(msg,undoFn)};
+  const lab=(i.tipo==='t'?'Transferência':i.desc)+': '+msg;save();closeDlg();all();toast(msg,undoFn,lab)};
 // celular: botão "Hoje" leva até o dia de hoje no calendário (a tela rola normal)
 function goHojeVis(){const b=$('goHoje'),h=document.getElementById('hoje');let onDay=false;
   if(h){const r=h.getBoundingClientRect(),hd=(document.querySelector('header')||{}).offsetHeight||60,nv=(document.querySelector('nav')||{}).offsetHeight||70;onDay=r.bottom>hd+40&&r.top<innerHeight-nv-40}
@@ -1448,7 +1521,7 @@ $('bConf').onclick=async e=>{
       const at=typeof PENC.savedAt==='string'&&!isNaN(Date.parse(PENC.savedAt))?PENC.savedAt:null;PENC=null;confRestore(sanitize(d),at)}
     catch(err){toast('Senha errada ou arquivo danificado')}
     return}
-  if(e.target.id==='bOk'&&PEND){const old=S;S=PEND;PEND=null;$('bConf').hidden=true;save();all();showLast();toast('Backup restaurado',()=>{S=old})}};
+  if(e.target.id==='bOk'&&PEND){const old=S,nt={};(old.cards||[]).forEach(c=>{if(c.nt)nt[c.id]=c.nt});S=PEND;SYK=null;PEND=null;$('bConf').hidden=true;save();if(HOPEN)HOPEN.x={sync:old.sync,notion:old.notion,ntl:old.ntl,nt};all();showLast();toast('Backup restaurado',()=>{S=old})}};
 // ===== PIN e bloqueio
 // Chave-mestra aleatória cifra os dados; o PIN e a digital só "embrulham" essa chave.
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -1502,8 +1575,8 @@ $('secBox').onclick=async e=>{const id=e.target.id;
   if(id==='bOff'){const w={...WR};delete w.bio;WR=w;save();await WQ;renderSec();toast('Digital desativada')}};
 let FAIL=0,WAITU=0;
 function showBioBtn(){let r=null;try{r=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('lkBio').hidden=!(r&&r.lock===2&&r.wraps&&r.wraps.bio&&bioOK());return !$('lkBio').hidden}
-function unlocked(d){S=sanitize(d);LOCKED=false;SYK=null;setTimeout(()=>{if(syOn())syncNow()},500);FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast();setTimeout(()=>fetchNotion(false),800)}
-function lockNow(){if(!CK)return;LOCKED=true;S=blank();CK=MKR=WR=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();
+function unlocked(d){S=sanitize(d);LOCKED=false;SYK=null;hReset();setTimeout(()=>{if(syOn())syncNow()},500);FAIL=0;$('lock').hidden=true;$('lkP').value='';$('lkMsg').textContent='';resetForm();all();renderSec();showLast();setTimeout(()=>fetchNotion(false),800)}
+function lockNow(){if(!CK)return;LOCKED=true;S=blank();hReset();$('toast').style.display='none';undo=null;CK=MKR=WR=null;$('lkP').value='';$('lkMsg').textContent='';$('lock').hidden=false;all();
   if(showBioBtn())setTimeout(()=>bioUnlock(true),300);else setTimeout(()=>$('lkP').focus(),50)}
 async function bioUnlock(auto){try{const raw=JSON.parse(localStorage.getItem(KEY)),w=raw.wraps.bio;
     const mkr=await unwrapB(await prfKey(await bioGet(ub64(w.id),ub64(w.salt))),w),k=await aesRaw(mkr),d=await openJ(raw,k);
@@ -1525,7 +1598,7 @@ $('lkForgot').onclick=()=>{let t=null;try{t=localStorage.getItem('libra.lastbk')
 $('lkRzNo').onclick=lkRzReset;
 $('lkRzIn').oninput=()=>{$('lkRzMsg').textContent='';$('lkRzGo').classList.toggle('ok',$('lkRzIn').value.trim().toUpperCase()==='APAGAR')};
 $('lkRz').onsubmit=e=>{e.preventDefault();if($('lkRzIn').value.trim().toUpperCase()!=='APAGAR'){$('lkRzMsg').textContent='Digite APAGAR para confirmar.';return}
-  try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
+  try{localStorage.removeItem(KEY);localStorage.removeItem('libra.lastbk')}catch(e){}LOCKED=false;S=blank();hReset();$('lock').hidden=true;lkRzReset();save();resetForm();all();renderSec();showLast()};
 // ===== v58.7 Planos (Céu / Terra / Purgatório) e Conselhos — só visualização, não mexe nos lançamentos
 var PPER=35;try{const v=+localStorage.getItem('libra.pper');if([16,35,60].includes(v))PPER=v}catch(e){}
 var PSEL=null;
@@ -1644,7 +1717,7 @@ $('plBox').addEventListener('change',e=>{const cs=e.target.closest('[data-cs]'),
   if(cs){const id=+cs.dataset.cs;c.skip=c.skip.filter(x=>x!==id);if(cs.checked)c.skip.push(id)}
   if(cm){const id=+cm.dataset.cm,v=parseFloat(cm.value);if(v>0)c.min[id]=Math.round(v*100)/100;else delete c.min[id]}
   saveCortes(c);const op=document.querySelector('.plcut')?.open;renderPlanos();if(op)document.querySelector('.plcut').open=true});
-const APPV='v58.9',APPD='13/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
+const APPV='v59.0',APPD='19/12/2026';document.querySelectorAll('.appv').forEach(e=>e.textContent=e.closest('#lock')?`Libra ${APPV} · ${APPD}`:`${APPV} (${APPD})`);
 $('lockB').onclick=lockNow;
 // v54.3: o "hoje" era lido só ao abrir o app. Se o dia virar com o Libra aberto, recarrega para usar a data nova.
 const dayNow=()=>{const d=new Date();return ymd(d.getFullYear(),d.getMonth()+1,d.getDate())};
@@ -1854,9 +1927,9 @@ function syncCards(){if(!S.cards||!S.cards.length){if(S.items.some(i=>i.card&&!i
       const open=close>=TODAY,amt=open?null:amtOf(c,close),part=open&&hasTx?r2c(cardTx(c).filter(t=>!isPay(t)&&t.d<=TODAY&&txCyc(c,t)===close).reduce((a,t)=>a+t.v,0)+planOf(c,close)):null,
         v=r2c((amt!=null?amt:part!=null?part:cardEst(c,close))-((c.pp||{})[close]||0));if(!(v>0.005))return;want.add(close);
       let it=S.items.find(i=>i.card===c.id&&i.close===close);
-      if(!it){S.items.push({id:newId(),tipo:'d',desc:c.name,val:r2c(v),date:due,bank:c.bank,rec:'1',card:c.id,close,...(amt==null?{est:true}:{})});ch=true;return}
+      if(!it){S.items.push({id:newId(),tipo:'d',desc:c.name,val:r2c(v),date:due,bank:bankOf(c,close),rec:'1',card:c.id,close,...(amt==null?{est:true}:{})});ch=true;return}
       if(itemPaid(it))return;const nv=r2c(v);
-      if(it.val!==nv||it.date!==due||it.bank!==c.bank||it.desc!==c.name||!!it.est!==(amt==null)){Object.assign(it,{val:nv,date:due,bank:c.bank,desc:c.name});if(amt==null)it.est=true;else delete it.est;ch=true}});
+      if(it.val!==nv||it.date!==due||it.bank!==bankOf(c,close)||it.desc!==c.name||!!it.est!==(amt==null)){Object.assign(it,{val:nv,date:due,bank:bankOf(c,close),desc:c.name});if(amt==null)it.est=true;else delete it.est;ch=true}});
     const n0=S.items.length;S.items=S.items.filter(i=>i.card!==c.id||want.has(i.close)||itemPaid(i));if(S.items.length!==n0)ch=true});
   const ids=new Set(S.cards.map(c=>c.id)),n1=S.items.length;S.items=S.items.filter(i=>!i.card||ids.has(i.card)||itemPaid(i));if(S.items.length!==n1)ch=true;
   return ch}
@@ -2013,14 +2086,14 @@ async function fetchNotion(manual){const n=S&&S.notion;if(!n||LOCKED||NTBUSY)ret
           d:j2.lancamentos.filter((x,ix,a)=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&typeof x.valor==='number'&&(!x.id||a.findIndex(y=>y&&y.id===x.id)===ix)).slice(0,800).map(x=>({i:String(x.id||'').slice(0,80),d:x.data,cn:String(x.cartao||'').slice(0,40),s:String(x.descricao||'').slice(0,80),v:Math.round(x.valor*100)/100,k:String(x.categoria||'').slice(0,40),...(/^\d{4}-\d{2}-\d{2}$/.test(x.fatura||'')?{f:x.fatura}:{})}))};nl=S.ntl.d.length}}catch(e2){}
       if(manual)toast(`Notion: ${hit} de ${(S.cards||[]).length} cartões · ${nl} lançamentos`)}}
   catch(e){err=location.hostname.endsWith('github.io')?'Não consegui falar com a função. Confira o link e a internet.':'O Notion só responde no app aberto pelo GitHub Pages.'}
-  NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);syncCards();save();all()}
+  NTBUSY=false;if(!S.notion)return;S.notion.t=Date.now();if(err)S.notion.err=err;else delete S.notion.err;if(manual&&err)toast(err);quiet(()=>{syncCards();save();all()})}
 $('ntSave').onclick=()=>{let b=$('ntUrl').value.trim().replace(/\/+$/,''),t=$('ntTok').value.trim(),u;
   const m=b.match(/^(.*\/notion-proxy)\/([^/]+)\/cartoes$/);if(m){b=m[1];if(!t)t=decodeURIComponent(m[2])}
   if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./]{1,200}$/i.test(b))return toast('Cole o endereço da função (https://…/notion-proxy)');
   if(t.length<16)return toast('Cole o PROXY_TOKEN (pelo menos 16 caracteres)');u=b+'/'+encodeURIComponent(t)+'/cartoes';
   if(!/^https:\/\/[a-z0-9.-]+\/[\w\-./%]{1,300}$/i.test(u))return toast('O token tem caracteres que não consigo usar no link');
-  S.notion={url:u};save();renderNt();fetchNotion(true)};
-$('ntOff').onclick=()=>{delete S.notion;(S.cards||[]).forEach(c=>delete c.nt);syncCards();save();all();toast('Notion desligado')};
+  S.notion={url:u};quiet(save);renderNt();fetchNotion(true)};
+$('ntOff').onclick=()=>{delete S.notion;(S.cards||[]).forEach(c=>delete c.nt);quiet(()=>{syncCards();save();all()});toast('Notion desligado')};
 setTimeout(()=>fetchNotion(false),1500);
 function setLM(m){LMODE=m;$('sDes').classList.toggle('cmode',m==='c');document.querySelectorAll('#lSw button').forEach(b=>b.classList.toggle('on',b.dataset.lm===m));try{localStorage.setItem('libra.lmode',m)}catch(e){}if(m==='c'){renderCards();fetchNotion(false)}}
 $('lSw').onclick=e=>{const b=e.target.closest('[data-lm]');if(b)setLM(b.dataset.lm)};
@@ -2273,7 +2346,7 @@ function setSy(st,msg){SYSTATE=st;const b=$('syB');b.hidden=!syOn();$('syI').tex
   b.title=msg||'';b.setAttribute('aria-label','Sincronização: '+(msg||st));if($('sAju').classList.contains('on'))renderSy()}
 function markDirty(){if(!(S&&S.sync&&!LOCKED))return;S.sync.dirty=true;clearTimeout(SYT);SYT=setTimeout(syncNow,5000);if(SYSTATE!=='conf'&&SYSTATE!=='busy')setSy('busy','Alterações a enviar')}
 async function syApply(remoteData,ver){const box=JSON.parse(remoteData),d=await openJ(box,await syKey()),n=sanitize(d);
-  n.sync={...S.sync,ver,dirty:false,at:new Date().toISOString()};SYAPPLY=true;S=n;save();SYAPPLY=false;all()}
+  n.sync={...S.sync,ver,dirty:false,at:new Date().toISOString()};SYAPPLY=true;S=n;save();SYAPPLY=false;const had=HPAST.length;hReset();all();if(had)toast('Chegaram dados do outro aparelho: o histórico de desfazer recomeçou')}
 async function syncNow(force){
   if(!syOn()||SYBUSY)return;if(window.claude)return setSy('err','A sincronização funciona no app do GitHub');
   if(!navigator.onLine)return setSy('off','Sem internet: envio pendente');
@@ -2357,7 +2430,7 @@ $('syBox').onclick=async e=>{const id=e.target.id;
       const raw=await syDerive(pw,c.id),k=await aesRaw(raw);let d;try{d=await openJ(JSON.parse(rem.data),k)}catch(x){throw new Error('senha')}
       const n=sanitize(d),old=JSON.stringify(S);
       n.sync={url:c.url,key:c.key,id:c.id,kraw:b64(raw),ver:rem.ver,dirty:false,at:new Date().toISOString()};SYK=k;
-      SYAPPLY=true;S=n;save();SYAPPLY=false;SYFORM='';all();setSy('ok','Sincronizado');renderSy();
+      SYAPPLY=true;S=n;save();SYAPPLY=false;hReset();SYFORM='';all();setSy('ok','Sincronizado');renderSy();
       toast('Dados da nuvem carregados',()=>{S=JSON.parse(old);SYK=null})}
     catch(err){e.target.disabled=false;e.target.textContent='Entrar e baixar';
       toast(err.message==='vazio'?'Nada encontrado na nuvem com esse código':err.message==='senha'?'Senha errada':err.message==='net'?'Não conectou ao Supabase':'Erro: '+err.message)}}};
@@ -2370,7 +2443,7 @@ if(syOn()){setSy('ok','');setTimeout(()=>syncNow(),800)}
 renderSec();
 if(LOCKED){$('lock').hidden=false;if(showBioBtn())setTimeout(()=>bioUnlock(true),400);else setTimeout(()=>$('lkP').focus(),50)}
 showLast();
-resetForm();all();
+resetForm();all();hReset();
 }
 </script>
 </body>
